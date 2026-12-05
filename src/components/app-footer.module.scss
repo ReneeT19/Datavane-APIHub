@@ -1,0 +1,34 @@
+@use 'mixins' as *;
+
+.footer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.inner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: min(100% - 2 * var(--space-page), var(--shell-width));
+  padding-block: 1.15rem;
+  margin-inline: auto;
+  font-size: 0.82rem;
+  color: var(--text-muted);
+}
+
+.link {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  padding: 0.15rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  @include focus-ring;
+
+  &:hover {
+    color: var(--text);
+    border-color: var(--border-strong);
+  }
+}

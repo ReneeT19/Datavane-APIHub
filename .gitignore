@@ -1,0 +1,23 @@
+node_modules/
+.next/
+out/
+build/
+dist/
+coverage/
+
+# Local secrets / connection strings
+.env
+.env.local
+.env.*.local
+
+# Test output
+/test-results/
+/playwright-report/
+/blob-report/
+/playwright/.cache/
+
+# Misc
+.DS_Store
+*.tsbuildinfo
+next-env.d.ts
+*.log

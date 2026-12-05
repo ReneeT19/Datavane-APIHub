@@ -1,0 +1,36 @@
+@use 'mixins' as *;
+
+.badge {
+  --badge-color: var(--text-muted);
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 3.9rem;
+  padding: 0.18rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--badge-color) 30%, transparent);
+  background: color-mix(in srgb, var(--badge-color) 12%, transparent);
+  color: var(--badge-color);
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+
+  &[data-method='GET'] {
+    --badge-color: var(--method-get);
+  }
+  &[data-method='POST'] {
+    --badge-color: var(--method-post);
+  }
+  &[data-method='PUT'] {
+    --badge-color: var(--method-put);
+  }
+  &[data-method='PATCH'] {
+    --badge-color: var(--method-patch);
+  }
+  &[data-method='DELETE'] {
+    --badge-color: var(--method-delete);
+  }
+}

@@ -1,0 +1,27 @@
+@use 'mixins' as *;
+
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.85rem;
+  margin-bottom: 0.9rem;
+  border-radius: var(--radius-md);
+  border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
+  background: color-mix(in srgb, var(--success) 12%, var(--surface));
+  color: var(--text);
+  font-size: 0.88rem;
+
+  &::before {
+    content: '✓';
+    display: grid;
+    place-items: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 50%;
+    background: var(--success);
+    color: var(--surface);
+    font-size: 0.7rem;
+    font-weight: 700;
+  }
+}

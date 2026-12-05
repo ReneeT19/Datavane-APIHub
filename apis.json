@@ -1,0 +1,308 @@
+[
+  {
+    "id": "job-execution",
+    "name": "Job Execution",
+    "category": "Compute",
+    "description": "Submit jobs, follow their progress and collect their output.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/jobs", "summary": "List jobs" },
+      { "method": "POST", "path": "/jobs", "summary": "Submit a job" },
+      { "method": "GET", "path": "/jobs/{jobId}", "summary": "Get a job" },
+      { "method": "DELETE", "path": "/jobs/{jobId}", "summary": "Cancel a job" },
+      { "method": "GET", "path": "/jobs/{jobId}/state", "summary": "Get the state of a job" },
+      { "method": "GET", "path": "/jobs/{jobId}/log", "summary": "Get the log of a job" },
+      { "method": "GET", "path": "/jobs/{jobId}/results", "summary": "List the results of a job" }
+    ]
+  },
+  {
+    "id": "scheduler",
+    "name": "Scheduler",
+    "category": "Compute",
+    "description": "Run jobs on a schedule or when a trigger fires.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/schedules", "summary": "List schedules" },
+      { "method": "POST", "path": "/schedules", "summary": "Create a schedule" },
+      { "method": "GET", "path": "/schedules/{scheduleId}", "summary": "Get a schedule" },
+      { "method": "PUT", "path": "/schedules/{scheduleId}", "summary": "Update a schedule" },
+      { "method": "DELETE", "path": "/schedules/{scheduleId}", "summary": "Delete a schedule" },
+      { "method": "POST", "path": "/schedules/{scheduleId}/pause", "summary": "Pause a schedule" },
+      { "method": "POST", "path": "/schedules/{scheduleId}/resume", "summary": "Resume a schedule" },
+      { "method": "GET", "path": "/schedules/{scheduleId}/jobs", "summary": "List jobs started by a schedule" }
+    ]
+  },
+  {
+    "id": "compute-sessions",
+    "name": "Compute Sessions",
+    "category": "Compute",
+    "description": "Start interactive sessions and run code in them.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/sessions", "summary": "Start a session" },
+      { "method": "GET", "path": "/sessions/{sessionId}", "summary": "Get a session" },
+      { "method": "DELETE", "path": "/sessions/{sessionId}", "summary": "End a session" },
+      { "method": "POST", "path": "/sessions/{sessionId}/jobs", "summary": "Run code in a session" },
+      { "method": "GET", "path": "/sessions/{sessionId}/jobs/{jobId}", "summary": "Get a job in a session" }
+    ]
+  },
+  {
+    "id": "files",
+    "name": "Files",
+    "category": "Data",
+    "description": "Upload, download and organize files.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/files", "summary": "List files" },
+      { "method": "POST", "path": "/files", "summary": "Upload a file" },
+      { "method": "GET", "path": "/files/{fileId}", "summary": "Get file details" },
+      { "method": "GET", "path": "/files/{fileId}/content", "summary": "Download a file" },
+      { "method": "PUT", "path": "/files/{fileId}/content", "summary": "Replace the content of a file" },
+      { "method": "PATCH", "path": "/files/{fileId}", "summary": "Rename or move a file" },
+      { "method": "DELETE", "path": "/files/{fileId}", "summary": "Delete a file" }
+    ]
+  },
+  {
+    "id": "datasets",
+    "name": "Datasets",
+    "category": "Data",
+    "description": "Browse tables, read their columns and preview rows.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/datasets", "summary": "List datasets" },
+      { "method": "GET", "path": "/datasets/{datasetId}", "summary": "Get a dataset" },
+      { "method": "GET", "path": "/datasets/{datasetId}/columns", "summary": "List the columns of a dataset" },
+      { "method": "GET", "path": "/datasets/{datasetId}/rows", "summary": "Preview rows" },
+      { "method": "POST", "path": "/datasets/{datasetId}/rows/query", "summary": "Query rows with a filter" },
+      { "method": "DELETE", "path": "/datasets/{datasetId}", "summary": "Delete a dataset" }
+    ]
+  },
+  {
+    "id": "data-connectors",
+    "name": "Data Connectors",
+    "category": "Data",
+    "description": "Connect to external databases and cloud storage.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/connectors", "summary": "List available connector types" },
+      { "method": "GET", "path": "/connections", "summary": "List connections" },
+      { "method": "POST", "path": "/connections", "summary": "Create a connection" },
+      { "method": "GET", "path": "/connections/{connectionId}", "summary": "Get a connection" },
+      { "method": "DELETE", "path": "/connections/{connectionId}", "summary": "Delete a connection" },
+      { "method": "POST", "path": "/connections/{connectionId}/test", "summary": "Test a connection" }
+    ]
+  },
+  {
+    "id": "data-quality",
+    "name": "Data Quality",
+    "category": "Data",
+    "description": "Profile datasets and check them against quality rules.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/profiles", "summary": "Start profiling a dataset" },
+      { "method": "GET", "path": "/profiles/{profileId}", "summary": "Get a profile" },
+      { "method": "GET", "path": "/rules", "summary": "List quality rules" },
+      { "method": "POST", "path": "/rules", "summary": "Create a quality rule" }
+    ]
+  },
+  {
+    "id": "model-registry",
+    "name": "Model Registry",
+    "category": "Analytics",
+    "description": "Register machine learning models and track their versions.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/models", "summary": "List models" },
+      { "method": "POST", "path": "/models", "summary": "Register a model" },
+      { "method": "GET", "path": "/models/{modelId}", "summary": "Get a model" },
+      { "method": "PATCH", "path": "/models/{modelId}", "summary": "Update model details" },
+      { "method": "DELETE", "path": "/models/{modelId}", "summary": "Delete a model" },
+      { "method": "GET", "path": "/models/{modelId}/versions", "summary": "List versions of a model" },
+      { "method": "POST", "path": "/models/{modelId}/versions", "summary": "Add a model version" },
+      { "method": "GET", "path": "/models/{modelId}/versions/{version}", "summary": "Get a model version" },
+      { "method": "POST", "path": "/models/{modelId}/versions/{version}/promote", "summary": "Promote a version to production" }
+    ]
+  },
+  {
+    "id": "scoring",
+    "name": "Scoring",
+    "category": "Analytics",
+    "description": "Score new data with a published model.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/scores", "summary": "Score a single record" },
+      { "method": "POST", "path": "/jobs", "summary": "Start a batch scoring job" },
+      { "method": "GET", "path": "/jobs/{jobId}", "summary": "Get a batch scoring job" }
+    ]
+  },
+  {
+    "id": "forecasting",
+    "name": "Forecasting",
+    "category": "Analytics",
+    "description": "Build time series forecasts and compare scenarios.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/projects", "summary": "List forecasting projects" },
+      { "method": "POST", "path": "/projects", "summary": "Create a forecasting project" },
+      { "method": "GET", "path": "/projects/{projectId}", "summary": "Get a forecasting project" },
+      { "method": "POST", "path": "/projects/{projectId}/runs", "summary": "Run a forecast" },
+      { "method": "GET", "path": "/projects/{projectId}/runs/{runId}", "summary": "Get forecast results" },
+      { "method": "GET", "path": "/projects/{projectId}/scenarios", "summary": "List scenarios" },
+      { "method": "POST", "path": "/projects/{projectId}/scenarios", "summary": "Create a scenario" }
+    ]
+  },
+  {
+    "id": "reports",
+    "name": "Reports",
+    "category": "Analytics",
+    "description": "Create, share and export dashboards and reports.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/reports", "summary": "List reports" },
+      { "method": "POST", "path": "/reports", "summary": "Create a report" },
+      { "method": "GET", "path": "/reports/{reportId}", "summary": "Get a report" },
+      { "method": "PUT", "path": "/reports/{reportId}", "summary": "Update a report" },
+      { "method": "DELETE", "path": "/reports/{reportId}", "summary": "Delete a report" },
+      { "method": "POST", "path": "/reports/{reportId}/exports", "summary": "Export a report to PDF" },
+      { "method": "GET", "path": "/reports/{reportId}/exports/{exportId}", "summary": "Download an export" },
+      { "method": "POST", "path": "/reports/{reportId}/shares", "summary": "Share a report" },
+      { "method": "GET", "path": "/reports/{reportId}/shares", "summary": "List who a report is shared with" },
+      { "method": "DELETE", "path": "/reports/{reportId}/shares/{shareId}", "summary": "Stop sharing a report" }
+    ]
+  },
+  {
+    "id": "text-analytics",
+    "name": "Text Analytics",
+    "category": "Analytics",
+    "description": "Find topics, sentiment and entities in documents.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/sentiment", "summary": "Get the sentiment of text" },
+      { "method": "POST", "path": "/entities", "summary": "Find people, places and organizations in text" },
+      { "method": "POST", "path": "/topics", "summary": "Find topics in a set of documents" },
+      { "method": "GET", "path": "/languages", "summary": "List supported languages" }
+    ]
+  },
+  {
+    "id": "users",
+    "name": "Users",
+    "category": "Identity",
+    "description": "Look up users and manage their profiles.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/users", "summary": "List users" },
+      { "method": "GET", "path": "/users/{userId}", "summary": "Get a user" },
+      { "method": "GET", "path": "/users/@me", "summary": "Get the signed-in user" },
+      { "method": "PATCH", "path": "/users/{userId}", "summary": "Update a user's profile" },
+      { "method": "GET", "path": "/users/{userId}/groups", "summary": "List a user's groups" }
+    ]
+  },
+  {
+    "id": "groups",
+    "name": "Groups",
+    "category": "Identity",
+    "description": "Create groups and manage who belongs to them.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/groups", "summary": "List groups" },
+      { "method": "POST", "path": "/groups", "summary": "Create a group" },
+      { "method": "GET", "path": "/groups/{groupId}", "summary": "Get a group" },
+      { "method": "DELETE", "path": "/groups/{groupId}", "summary": "Delete a group" },
+      { "method": "GET", "path": "/groups/{groupId}/members", "summary": "List members of a group" },
+      { "method": "PUT", "path": "/groups/{groupId}/members/{userId}", "summary": "Add a member to a group" },
+      { "method": "DELETE", "path": "/groups/{groupId}/members/{userId}", "summary": "Remove a member from a group" }
+    ]
+  },
+  {
+    "id": "authorization",
+    "name": "Authorization",
+    "category": "Identity",
+    "description": "Define rules for who can do what, and check access.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/rules", "summary": "List access rules" },
+      { "method": "POST", "path": "/rules", "summary": "Create an access rule" },
+      { "method": "GET", "path": "/rules/{ruleId}", "summary": "Get an access rule" },
+      { "method": "DELETE", "path": "/rules/{ruleId}", "summary": "Delete an access rule" },
+      { "method": "POST", "path": "/decisions", "summary": "Check whether a user can perform an action" }
+    ]
+  },
+  {
+    "id": "access-tokens",
+    "name": "Access Tokens",
+    "category": "Identity",
+    "description": "Get and revoke tokens for calling the other APIs.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/token", "summary": "Get an access token" },
+      { "method": "POST", "path": "/revoke", "summary": "Revoke a token" },
+      { "method": "GET", "path": "/clients", "summary": "List registered client applications" },
+      { "method": "POST", "path": "/clients", "summary": "Register a client application" }
+    ]
+  },
+  {
+    "id": "notifications",
+    "name": "Notifications",
+    "category": "Messaging",
+    "description": "Send email and in-app notifications to users.",
+    "internal": false,
+    "endpoints": [
+      { "method": "POST", "path": "/notifications", "summary": "Send a notification" },
+      { "method": "GET", "path": "/notifications", "summary": "List notifications for the signed-in user" },
+      { "method": "PATCH", "path": "/notifications/{notificationId}", "summary": "Mark a notification as read" },
+      { "method": "GET", "path": "/templates", "summary": "List message templates" }
+    ]
+  },
+  {
+    "id": "webhooks",
+    "name": "Webhooks",
+    "category": "Messaging",
+    "description": "Call your own URL when something happens, such as a job finishing.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/webhooks", "summary": "List webhooks" },
+      { "method": "POST", "path": "/webhooks", "summary": "Create a webhook" },
+      { "method": "GET", "path": "/webhooks/{webhookId}", "summary": "Get a webhook" },
+      { "method": "DELETE", "path": "/webhooks/{webhookId}", "summary": "Delete a webhook" },
+      { "method": "GET", "path": "/webhooks/{webhookId}/deliveries", "summary": "List recent deliveries" },
+      { "method": "POST", "path": "/webhooks/{webhookId}/deliveries/{deliveryId}/retry", "summary": "Retry a failed delivery" }
+    ]
+  },
+  {
+    "id": "audit-log",
+    "name": "Audit Log",
+    "category": "Platform",
+    "description": "Search a record of who did what and when.",
+    "internal": true,
+    "endpoints": [
+      { "method": "GET", "path": "/records", "summary": "Search audit records" },
+      { "method": "GET", "path": "/records/{recordId}", "summary": "Get an audit record" },
+      { "method": "POST", "path": "/exports", "summary": "Export audit records to a file" }
+    ]
+  },
+  {
+    "id": "configuration",
+    "name": "Configuration",
+    "category": "Platform",
+    "description": "Read and change settings for services.",
+    "internal": true,
+    "endpoints": [
+      { "method": "GET", "path": "/services", "summary": "List configurable services" },
+      { "method": "GET", "path": "/services/{serviceId}/settings", "summary": "Get the settings of a service" },
+      { "method": "PATCH", "path": "/services/{serviceId}/settings", "summary": "Change settings" },
+      { "method": "GET", "path": "/services/{serviceId}/settings/history", "summary": "List past setting changes" }
+    ]
+  },
+  {
+    "id": "health",
+    "name": "Health",
+    "category": "Platform",
+    "description": "Check whether services are up and responding.",
+    "internal": false,
+    "endpoints": [
+      { "method": "GET", "path": "/status", "summary": "Get overall status" },
+      { "method": "GET", "path": "/status/{serviceId}", "summary": "Get the status of one service" },
+      { "method": "GET", "path": "/incidents", "summary": "List recent incidents" }
+    ]
+  }
+]

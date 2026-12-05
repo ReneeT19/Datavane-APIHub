@@ -1,0 +1,24 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: apihub-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: apihub
+    ports:
+      # 5434 on the host keeps the demo database from clashing with a PostgreSQL
+      # already installed on 5432 (or another project's container on 5433).
+      - '5434:5432'
+    volumes:
+      - apihub-postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      # `npm run db:up` uses `--wait`, so scripts block until the DB really accepts connections.
+      test: ['CMD-SHELL', 'pg_isready -U postgres -d apihub']
+      interval: 3s
+      timeout: 3s
+      retries: 15
+
+volumes:
+  apihub-postgres-data:

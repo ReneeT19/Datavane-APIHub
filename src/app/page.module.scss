@@ -1,0 +1,30 @@
+@use 'mixins' as *;
+
+.results {
+  margin-top: 0.25rem;
+}
+
+.resultsHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin-bottom: 0.55rem;
+}
+
+.resultCount {
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-variant-numeric: tabular-nums;
+
+  strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+}
+
+.hint {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}

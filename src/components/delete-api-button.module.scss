@@ -1,0 +1,102 @@
+@use 'mixins' as *;
+
+.trigger {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, var(--border-strong));
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--danger);
+  font-size: 0.88rem;
+  font-weight: 600;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--danger-soft);
+    border-color: var(--danger);
+  }
+}
+
+.dialog {
+  width: min(26rem, calc(100vw - 2rem));
+  padding: 1.35rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: var(--shadow-md);
+
+  &::backdrop {
+    background: rgba(5, 8, 15, 0.55);
+    backdrop-filter: blur(2px);
+  }
+}
+
+.dialogTitle {
+  font-size: 1.05rem;
+  letter-spacing: -0.01em;
+}
+
+.dialogBody {
+  margin-top: 0.5rem;
+  color: var(--text-muted);
+  font-size: 0.88rem;
+
+  code {
+    padding: 0.1rem 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-muted);
+    font-size: 0.78rem;
+  }
+}
+
+.error {
+  margin-top: 0.75rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent);
+  background: var(--danger-soft);
+  color: var(--danger-strong);
+  font-size: 0.84rem;
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  margin-top: 1.15rem;
+}
+
+.cancel {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-weight: 600;
+  font-size: 0.88rem;
+  @include focus-ring;
+
+  &:hover {
+    border-color: var(--text-faint);
+  }
+}
+
+.confirm {
+  padding: 0.5rem 0.9rem;
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--danger);
+  color: #fff;
+  font-weight: 600;
+  font-size: 0.88rem;
+  @include focus-ring;
+
+  &:hover:not(:disabled) {
+    background: var(--danger-strong);
+  }
+
+  &:disabled {
+    opacity: 0.65;
+    cursor: progress;
+  }
+}

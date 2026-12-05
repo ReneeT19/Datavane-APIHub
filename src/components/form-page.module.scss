@@ -1,0 +1,37 @@
+@use 'mixins' as *;
+
+.page {
+  max-width: 900px;
+}
+
+.header {
+  margin-bottom: 1.25rem;
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    color: var(--accent);
+  }
+}
+
+.title {
+  font-size: clamp(1.5rem, 2.6vw, 1.9rem);
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+
+.description {
+  max-width: 62ch;
+  margin-top: 0.45rem;
+  color: var(--text-muted);
+  font-size: 0.92rem;
+}

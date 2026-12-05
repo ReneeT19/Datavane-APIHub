@@ -1,0 +1,129 @@
+@use 'mixins' as *;
+
+.wrapper {
+  @include card;
+  overflow: hidden;
+}
+
+.scroller {
+  overflow-x: auto;
+}
+
+.table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.headCell {
+  padding: 0.7rem 1rem;
+  background: var(--surface-inset);
+  border-bottom: 1px solid var(--border);
+  color: var(--text-faint);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cell {
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+.bodyRow {
+  &:last-child .cell {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: var(--surface-inset);
+  }
+
+  &:focus-within {
+    background: var(--surface-inset);
+  }
+}
+
+.nameLink {
+  display: block;
+  @include focus-ring;
+}
+
+.name {
+  display: block;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+
+.description {
+  display: block;
+  margin-top: 0.1rem;
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  @include clamp-lines(2);
+}
+
+.category {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0.55rem;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  border: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.endpointCount {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.updated {
+  color: var(--text-muted);
+  font-size: 0.82rem;
+  white-space: nowrap;
+}
+
+.visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--success);
+}
+
+.internal {
+  color: var(--text-muted);
+
+  .dot {
+    background: var(--method-put);
+  }
+}
+
+.chevron {
+  color: var(--text-faint);
+  font-size: 1rem;
+  text-align: right;
+}
+
+@media (max-width: 900px) {
+  .hideMedium {
+    display: none;
+  }
+}

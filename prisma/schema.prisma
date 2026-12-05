@@ -1,0 +1,56 @@
+// Prisma schema for APIHub.
+//
+// Design notes
+// ------------
+// * `Api.id` is a human-readable slug (e.g. "job-execution"). The source data already
+//   uses slugs, and it keeps detail URLs readable (/apis/job-execution) without a lookup.
+// * `Endpoint` is a child table (not a JSON blob) so search can push down to SQL and
+//   endpoint counts can be ordered/paginated in the database.
+// * Deleting an API cascades to its endpoints, so the DELETE endpoint is a single query.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Swap to "sqlite" and set DATABASE_URL="file:./dev.db" to run this app with zero
+  // infrastructure (see README "Database recommendation"). Everything else stays the same.
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum HttpMethod {
+  GET
+  POST
+  PUT
+  PATCH
+  DELETE
+}
+
+model Api {
+  id          String     @id
+  name        String     @unique
+  category    String
+  description String
+  internal    Boolean    @default(false)
+  endpoints   Endpoint[]
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  // Search sorts/filters by category and name on the list page.
+  @@index([category])
+  @@index([name])
+}
+
+model Endpoint {
+  id      String     @id @default(cuid())
+  apiId   String
+  method  HttpMethod
+  path    String
+  summary String
+  api     Api        @relation(fields: [apiId], references: [id], onDelete: Cascade)
+
+  // The same method+path pair cannot appear twice inside one API.
+  @@unique([apiId, method, path])
+  @@index([apiId])
+}
