@@ -16,6 +16,23 @@
   }
 }
 
+/* Card variant: reads as a text action next to "Edit", never as a primary button. */
+.quiet {
+  padding: 0.2rem 0.4rem;
+  border-color: transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-faint);
+  font-size: 0.74rem;
+  font-weight: 600;
+
+  &:hover {
+    background: var(--danger-soft);
+    border-color: transparent;
+    color: var(--danger);
+  }
+}
+
 .dialog {
   width: min(26rem, calc(100vw - 2rem));
   padding: 1.35rem;

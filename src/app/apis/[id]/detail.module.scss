@@ -101,6 +101,29 @@
   gap: 0.3rem;
 }
 
+.categoryLink {
+  color: var(--accent);
+  font-weight: 600;
+  @include focus-ring;
+
+  &:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
+.positionHead,
+.positionCell {
+  width: 3rem;
+}
+
+.positionCell {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
+}
+
 .endpointsHeader {
   display: flex;
   align-items: baseline;

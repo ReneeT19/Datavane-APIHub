@@ -76,7 +76,15 @@ export default async function ApiDetailPage({ params }: ApiDetailPageProps) {
         <dl className={styles.meta}>
           <div className={styles.metaItem}>
             <dt>Category</dt>
-            <dd>{api.category}</dd>
+            <dd>
+              <Link
+                href={`/?category=${encodeURIComponent(api.category)}`}
+                className={styles.categoryLink}
+                data-testid="detail-category"
+              >
+                {api.category}
+              </Link>
+            </dd>
           </div>
           <div className={styles.metaItem}>
             <dt>Visibility</dt>
@@ -116,6 +124,9 @@ export default async function ApiDetailPage({ params }: ApiDetailPageProps) {
             <caption className="srOnly">Endpoints exposed by the {api.name} API</caption>
             <thead>
               <tr>
+                <th scope="col" className={`${styles.tableHead} ${styles.positionHead}`}>
+                  #
+                </th>
                 <th scope="col" className={styles.tableHead}>
                   Method
                 </th>
@@ -128,8 +139,9 @@ export default async function ApiDetailPage({ params }: ApiDetailPageProps) {
               </tr>
             </thead>
             <tbody>
-              {api.endpoints.map((endpoint) => (
+              {api.endpoints.map((endpoint, index) => (
                 <tr key={endpoint.id} className={styles.bodyRow} data-testid="endpoint-row">
+                  <td className={`${styles.tableCell} ${styles.positionCell}`}>{index + 1}</td>
                   <td className={styles.tableCell}>
                     <MethodBadge method={endpoint.method} />
                   </td>
@@ -146,8 +158,9 @@ export default async function ApiDetailPage({ params }: ApiDetailPageProps) {
         </div>
 
         <p className={styles.footnote}>
-          Created {formatDate(api.createdAt)} · id <code>{api.id}</code> · also available as JSON at{' '}
-          <code>/api/apis/{api.id}</code>
+          Listed in the order the API defines them (stored as an explicit endpoint position), not
+          alphabetically. Created {formatDate(api.createdAt)} · id <code>{api.id}</code> · also
+          available as JSON at <code>/api/apis/{api.id}</code>
         </p>
       </section>
     </article>

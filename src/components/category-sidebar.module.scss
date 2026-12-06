@@ -1,0 +1,145 @@
+@use 'mixins' as *;
+
+.sidebar {
+  position: sticky;
+  top: 5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.label {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.6rem;
+  border-radius: var(--radius-sm);
+  border-left: 2px solid transparent;
+  color: var(--text-muted);
+  font-size: 0.87rem;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--surface-muted);
+    color: var(--text);
+  }
+}
+
+.itemLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.glyph {
+  color: var(--text-faint);
+  font-size: 0.8rem;
+}
+
+.itemCount {
+  flex: none;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.active {
+  border-left-color: var(--accent);
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: 600;
+
+  .glyph,
+  .itemCount {
+    color: var(--accent-strong);
+  }
+}
+
+.note {
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.noteTitle {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.noteBody {
+  margin-top: 0.35rem;
+  line-height: 1.6;
+
+  code {
+    padding: 0 0.2rem;
+    border-radius: 3px;
+    background: var(--surface-muted);
+    font-size: 0.72rem;
+  }
+}
+
+.noteLink {
+  display: inline-block;
+  margin-top: 0.5rem;
+  color: var(--accent);
+  font-weight: 600;
+  @include focus-ring;
+}
+
+@media (max-width: 900px) {
+  .sidebar {
+    position: static;
+    gap: 0.6rem;
+  }
+
+  .nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .item {
+    border: 1px solid var(--border);
+    border-left-width: 1px;
+    border-radius: var(--radius-pill);
+    padding: 0.3rem 0.6rem;
+    font-size: 0.8rem;
+  }
+
+  .active {
+    border-color: var(--accent);
+  }
+
+  .note {
+    display: none;
+  }
+}

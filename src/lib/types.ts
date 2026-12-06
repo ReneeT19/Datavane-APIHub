@@ -8,7 +8,7 @@ export interface EndpointDto {
   summary: string;
 }
 
-/** One row on the catalog list — no endpoints payload, just the count. */
+/** One row on the catalog list — no endpoints payload, just a short preview. */
 export interface ApiSummary {
   id: string;
   name: string;
@@ -16,6 +16,8 @@ export interface ApiSummary {
   description: string;
   internal: boolean;
   endpointCount: number;
+  /** First endpoints in author-defined order, for the card preview. */
+  previewEndpoints: { method: HttpMethod; path: string }[];
   updatedAt: string;
 }
 

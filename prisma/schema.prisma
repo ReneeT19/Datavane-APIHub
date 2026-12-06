@@ -48,6 +48,8 @@ model Endpoint {
   method  HttpMethod
   path    String
   summary String
+  // Author-defined order (`/jobs` before `/jobs/{jobId}`), not alphabetical.
+  position Int      @default(0)
   api     Api        @relation(fields: [apiId], references: [id], onDelete: Cascade)
 
   // The same method+path pair cannot appear twice inside one API.

@@ -49,16 +49,18 @@ test.describe.serial('create → edit → delete an API', () => {
     expect(apiId).toBeTruthy();
   });
 
-  test('is discoverable from the catalog list', async ({ page }) => {
+  test('appears as a card in the catalog', async ({ page }) => {
     await page.goto('/?q=Playwright');
 
-    await expect(page.getByTestId('api-row')).toHaveCount(1);
-    await expect(page.getByTestId('api-row')).toContainText(uniqueName);
-    await expect(page.getByTestId('api-row')).toContainText('QA');
+    await expect(page.getByTestId('api-card')).toHaveCount(1);
+    await expect(page.getByTestId('api-card')).toContainText(uniqueName);
+    await expect(page.getByTestId('api-card')).toContainText('QA');
+    await expect(page.getByTestId('api-card')).toContainText('2 endpoints');
   });
 
-  test('edits the name and endpoints', async ({ page }) => {
-    await page.goto(`/apis/${apiId}/edit`);
+  test('edits from the card', async ({ page }) => {
+    await page.goto('/?q=Playwright');
+    await page.getByTestId('card-edit').click();
 
     await page.getByTestId('name-input').fill(editedName);
     await page.getByLabel('Remove endpoint 2').click();
@@ -70,18 +72,18 @@ test.describe.serial('create → edit → delete an API', () => {
     await expect(page.getByText('/things/{thingId}')).toBeVisible();
   });
 
-  test('deletes the API and returns to the catalog', async ({ page }) => {
-    await page.goto(`/apis/${apiId}`);
+  test('deletes from the card and stays on the filtered catalog', async ({ page }) => {
+    await page.goto('/?q=Playwright');
 
     await page.getByTestId('delete-api').click();
     await expect(page.getByRole('dialog')).toBeVisible();
+    await expect(page.getByRole('dialog')).toContainText(editedName);
     await page.getByTestId('confirm-delete').click();
 
+    await expect(page).toHaveURL(/q=Playwright/);
     await expect(page).toHaveURL(/notice=deleted/);
     await expect(page.getByTestId('notice-banner')).toBeVisible();
-
-    await page.goto('/?q=Playwright');
-    await expect(page.getByTestId('api-row')).toHaveCount(0);
+    await expect(page.getByTestId('api-card')).toHaveCount(0);
     await expect(page.getByTestId('empty-state')).toBeVisible();
 
     apiId = null;

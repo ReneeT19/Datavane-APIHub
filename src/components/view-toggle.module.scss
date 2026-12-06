@@ -1,0 +1,38 @@
+@use 'mixins' as *;
+
+.toggle {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: calc(var(--radius-md) - 4px);
+  color: var(--text-muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+  @include focus-ring;
+
+  &:hover {
+    color: var(--text);
+  }
+
+  &[data-active='true'] {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: var(--shadow-xs);
+    font-weight: 600;
+  }
+}
+
+.glyph {
+  font-size: 0.85rem;
+}

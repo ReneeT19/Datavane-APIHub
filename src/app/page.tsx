@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
+import { ApiCard } from '@/components/api-card';
 import { ApiTable } from '@/components/api-table';
-import { CatalogHero } from '@/components/catalog-hero';
+import { CatalogHeader } from '@/components/catalog-header';
 import { CatalogToolbar } from '@/components/catalog-toolbar';
-import { CategoryChips } from '@/components/category-chips';
+import { CategorySidebar } from '@/components/category-sidebar';
 import { EmptyState } from '@/components/empty-state';
 import { NoticeBanner } from '@/components/notice-banner';
 import { Pagination } from '@/components/pagination';
-import { buildQueryString, parseListParams } from '@/lib/list-params';
+import { ViewToggle } from '@/components/view-toggle';
+import { buildQueryString, hasActiveFilters, parseListParams, withNotice } from '@/lib/list-params';
 import { getCatalogStats, listApis, listCategories } from '@/server/catalog';
 import styles from './page.module.scss';
 
@@ -28,7 +30,7 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   // One parser for the URL contract; invalid values fall back to defaults.
   const params = parseListParams(rawSearchParams);
 
-  // Three queries in parallel: the page, the chips and the totals.
+  // Three queries in parallel: the page, the sidebar counts and the totals.
   const [result, categories, stats] = await Promise.all([
     listApis(params),
     listCategories(),
@@ -36,51 +38,64 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
   ]);
 
   const notice = typeof rawSearchParams.notice === 'string' ? rawSearchParams.notice : undefined;
-  const isFiltered = params.q !== '' || params.category !== '' || params.internal !== 'all';
+  const isFiltered = hasActiveFilters(params);
+  // Deleting from a card returns to this exact view, not to an unfiltered list.
+  const deletedHref = withNotice(`/${buildQueryString(params)}`, 'deleted');
 
   return (
     <div>
-      <CatalogHero stats={stats} />
+      <CatalogHeader stats={stats} />
 
-      <CatalogToolbar params={params} />
+      <div className={styles.layout}>
+        <CategorySidebar params={params} categories={categories} allCount={stats.apiCount} />
 
-      <CategoryChips params={params} categories={categories} allCount={stats.apiCount} />
+        <section className={styles.results} aria-labelledby="results-heading">
+          <div className={styles.resultsHead}>
+            <div className={styles.resultsTitles}>
+              <h2 id="results-heading" className={styles.resultsTitle}>
+                {params.category || 'All APIs'}
+              </h2>
+              <p
+                className={styles.resultCount}
+                role="status"
+                aria-live="polite"
+                data-testid="result-count"
+              >
+                {result.meta.total === 1 ? '1 API' : `${result.meta.total} APIs`}
+                {params.q ? (
+                  <>
+                    {' '}
+                    matching <strong>“{params.q}”</strong>
+                  </>
+                ) : null}
+              </p>
+            </div>
 
-      {notice ? <NoticeBanner notice={notice} /> : null}
+            <ViewToggle params={params} />
+          </div>
 
-      <section className={styles.results} aria-labelledby="catalog-results-heading">
-        <div className={styles.resultsHeader}>
-          <h2 id="catalog-results-heading" className="srOnly">
-            Catalog results
-          </h2>
-          <p
-            className={styles.resultCount}
-            role="status"
-            aria-live="polite"
-            data-testid="result-count"
-          >
-            {result.meta.total === 1 ? '1 API' : `${result.meta.total} APIs`}
-            {params.q ? (
-              <>
-                {' '}
-                matching <strong>“{params.q}”</strong>
-              </>
-            ) : null}
-          </p>
-          {isFiltered ? <p className={styles.hint}>Filtered view</p> : null}
-        </div>
+          <CatalogToolbar params={params} />
 
-        {result.items.length > 0 ? (
-          <ApiTable items={result.items} />
-        ) : (
-          <EmptyState
-            filtered={isFiltered}
-            resetHref={isFiltered ? '/' : `/${buildQueryString(params, { page: 1 })}`}
-          />
-        )}
+          {notice ? <NoticeBanner notice={notice} /> : null}
 
-        <Pagination params={params} meta={result.meta} />
-      </section>
+          {result.items.length === 0 ? (
+            <EmptyState
+              filtered={isFiltered}
+              resetHref={isFiltered ? '/' : `/${buildQueryString(params, { page: 1 })}`}
+            />
+          ) : params.view === 'list' ? (
+            <ApiTable items={result.items} />
+          ) : (
+            <div className={styles.grid} data-testid="card-grid">
+              {result.items.map((api) => (
+                <ApiCard key={api.id} api={api} deletedHref={deletedHref} />
+              ))}
+            </div>
+          )}
+
+          <Pagination params={params} meta={result.meta} />
+        </section>
+      </div>
     </div>
   );
 }

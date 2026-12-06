@@ -8,15 +8,25 @@ import styles from './delete-api-button.module.scss';
 interface DeleteApiButtonProps {
   apiId: string;
   apiName: string;
+  /** Where to return after a successful delete — keeps the current filters and page. */
+  redirectTo?: string;
+  /** `quiet` is used on catalog cards so the action does not compete with discovery. */
+  variant?: 'default' | 'quiet';
 }
 
 /**
  * Destructive action with a native <dialog> confirmation:
  * - modal + Esc handling for free, focus stays inside the dialog,
  * - the API is only deleted after an explicit confirm,
- * - the row disappears because `router.refresh()` re-runs the server render.
+ * - the view refreshes through the server (`router.refresh()`), so the card/row
+ *   disappears without the client owning the catalog state.
  */
-export function DeleteApiButton({ apiId, apiName }: DeleteApiButtonProps) {
+export function DeleteApiButton({
+  apiId,
+  apiName,
+  redirectTo = '/?notice=deleted',
+  variant = 'default',
+}: DeleteApiButtonProps) {
   const router = useRouter();
   const dialogRef = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -37,7 +47,7 @@ export function DeleteApiButton({ apiId, apiName }: DeleteApiButtonProps) {
     }
 
     dialogRef.current?.close();
-    router.push('/?notice=deleted');
+    router.push(redirectTo);
     router.refresh();
   }
 
@@ -45,11 +55,12 @@ export function DeleteApiButton({ apiId, apiName }: DeleteApiButtonProps) {
     <>
       <button
         type="button"
-        className={styles.trigger}
+        className={variant === 'quiet' ? `${styles.trigger} ${styles.quiet}` : styles.trigger}
         onClick={() => {
           setError(null);
           dialogRef.current?.showModal();
         }}
+        aria-label={variant === 'quiet' ? `Delete ${apiName}` : undefined}
         data-testid="delete-api"
       >
         Delete
@@ -59,7 +70,7 @@ export function DeleteApiButton({ apiId, apiName }: DeleteApiButtonProps) {
         ref={dialogRef}
         className={styles.dialog}
         aria-labelledby={titleId}
-        // Click on the backdrop (the dialog element itself) closes it.
+        // A click on the backdrop (the dialog element itself) closes it.
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}
@@ -68,8 +79,8 @@ export function DeleteApiButton({ apiId, apiName }: DeleteApiButtonProps) {
           Delete “{apiName}”?
         </h2>
         <p className={styles.dialogBody}>
-          This removes the API and its endpoints from the catalog. The provided data can be restored
-          at any time with <code>npm run db:reset</code>.
+          This removes the API and its endpoints from the catalog. The original data can be restored
+          with <code>npm run db:restore</code>.
         </p>
 
         {error ? (

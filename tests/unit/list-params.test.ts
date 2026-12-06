@@ -4,6 +4,7 @@ import {
   DEFAULT_PAGE_SIZE,
   hasActiveFilters,
   parseListParams,
+  withNotice,
 } from '@/lib/list-params';
 
 describe('parseListParams', () => {
@@ -12,6 +13,8 @@ describe('parseListParams', () => {
       q: '',
       category: '',
       internal: 'all',
+      method: 'all',
+      view: 'cards',
       sort: 'name-asc',
       page: 1,
       pageSize: DEFAULT_PAGE_SIZE,
@@ -23,6 +26,8 @@ describe('parseListParams', () => {
       q: 'job',
       category: 'Compute',
       internal: 'false',
+      method: 'DELETE',
+      view: 'list',
       sort: 'endpoints-desc',
       page: '2',
       pageSize: '25',
@@ -32,6 +37,8 @@ describe('parseListParams', () => {
       q: 'job',
       category: 'Compute',
       internal: 'false',
+      method: 'DELETE',
+      view: 'list',
       sort: 'endpoints-desc',
       page: 2,
       pageSize: 25,
@@ -40,6 +47,12 @@ describe('parseListParams', () => {
 
   it('falls back instead of throwing on an unknown sort key', () => {
     expect(parseListParams({ sort: 'popularity' }).sort).toBe('name-asc');
+  });
+
+  it('falls back on an unknown HTTP method or layout', () => {
+    const params = parseListParams({ method: 'TRACE', view: 'gallery' });
+    expect(params.method).toBe('all');
+    expect(params.view).toBe('cards');
   });
 
   it('clamps a page below 1 and a page size above the maximum', () => {
@@ -72,7 +85,12 @@ describe('hasActiveFilters', () => {
     expect(hasActiveFilters(parseListParams({ q: 'job' }))).toBe(true);
     expect(hasActiveFilters(parseListParams({ category: 'Data' }))).toBe(true);
     expect(hasActiveFilters(parseListParams({ internal: 'true' }))).toBe(true);
+    expect(hasActiveFilters(parseListParams({ method: 'GET' }))).toBe(true);
     expect(hasActiveFilters(parseListParams({ sort: 'name-desc' }))).toBe(true);
+  });
+
+  it('does not treat the layout choice as a filter', () => {
+    expect(hasActiveFilters(parseListParams({ view: 'list' }))).toBe(false);
   });
 });
 
@@ -86,6 +104,11 @@ describe('buildQueryString', () => {
     expect(buildQueryString(params)).toBe('?q=job&page=2');
   });
 
+  it('serialises the method filter and the list layout', () => {
+    const params = parseListParams({ method: 'DELETE', view: 'list' });
+    expect(buildQueryString(params)).toBe('?method=DELETE&view=list');
+  });
+
   it('applies overrides on top of the current params', () => {
     const params = parseListParams({ q: 'job', sort: 'name-desc' });
     expect(buildQueryString(params, { page: 3 })).toBe('?q=job&sort=name-desc&page=3');
@@ -94,5 +117,15 @@ describe('buildQueryString', () => {
   it('removes a parameter that is overridden to its default', () => {
     const params = parseListParams({ q: 'job', sort: 'name-desc' });
     expect(buildQueryString(params, { q: '', sort: 'name-asc' })).toBe('');
+  });
+});
+
+describe('withNotice', () => {
+  it('adds the first query parameter', () => {
+    expect(withNotice('/', 'deleted')).toBe('/?notice=deleted');
+  });
+
+  it('appends to an existing query string', () => {
+    expect(withNotice('/?q=job', 'deleted')).toBe('/?q=job&notice=deleted');
   });
 });

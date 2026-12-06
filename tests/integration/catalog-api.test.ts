@@ -12,8 +12,9 @@ import { TEST_DATABASE_URL } from './test-db';
 
 /**
  * Integration tests exercise the real REST handlers against real PostgreSQL:
- * Zod validation, SQL search/sort/pagination, the Prisma relations and the
- * FK cascade all run for real. They are the contract the frontend relies on.
+ * Zod validation, SQL search/filter/sort/pagination, the Prisma relations, the
+ * endpoint ordering and the FK cascade all run for real. They are the contract the
+ * frontend relies on.
  */
 const prisma = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
 
@@ -25,6 +26,7 @@ interface ListBody {
       category: string;
       internal: boolean;
       endpointCount: number;
+      previewEndpoints: { method: string; path: string }[];
     }[];
     meta: { page: number; pageSize: number; total: number; totalPages: number };
   };
@@ -55,9 +57,9 @@ const jobExecution = {
   description: 'Submit jobs, follow their progress and collect their output.',
   internal: false,
   endpoints: [
+    { method: 'GET', path: '/jobs/{jobId}/results', summary: 'List the results of a job' },
     { method: 'GET', path: '/jobs', summary: 'List jobs' },
     { method: 'POST', path: '/jobs', summary: 'Submit a job' },
-    { method: 'GET', path: '/jobs/{jobId}', summary: 'Get a job' },
   ],
 };
 
@@ -93,7 +95,7 @@ afterAll(async () => {
 });
 
 describe('POST /api/apis', () => {
-  it('creates an API, derives a slug id and persists its endpoints', async () => {
+  it('creates an API, derives a slug id and persists its endpoints in order', async () => {
     const { response, body } = await createApi();
 
     expect(response.status).toBe(201);
@@ -102,10 +104,26 @@ describe('POST /api/apis', () => {
 
     const stored = await prisma.api.findUnique({
       where: { id: 'job-execution' },
-      include: { endpoints: true },
+      include: { endpoints: { orderBy: { position: 'asc' } } },
     });
     expect(stored?.name).toBe('Job Execution');
-    expect(stored?.endpoints).toHaveLength(3);
+    expect(stored?.endpoints.map((endpoint) => endpoint.path)).toEqual([
+      '/jobs/{jobId}/results',
+      '/jobs',
+      '/jobs',
+    ]);
+    expect(stored?.endpoints.map((endpoint) => endpoint.position)).toEqual([0, 1, 2]);
+  });
+
+  it('adds a random suffix when the readable id is already taken', async () => {
+    // Both names slugify to "payments-api"; only the id collides, not the name.
+    const first = await createApi({ ...jobExecution, name: 'Payments API' });
+    const second = await createApi({ ...jobExecution, name: 'Payments-Api' });
+
+    expect(first.body.data.id).toBe('payments-api');
+    expect(second.response.status).toBe(201);
+    expect(second.body.data.id).toMatch(/^payments-api-[0-9a-f]{8}$/);
+    expect(await prisma.api.count()).toBe(2);
   });
 
   it('rejects an invalid body with 422 and per-field details', async () => {
@@ -140,12 +158,13 @@ describe('POST /api/apis', () => {
     });
   });
 
-  it('rejects a duplicate API name with 409', async () => {
+  it('reports a duplicate name as a name conflict, not an id conflict', async () => {
     await createApi();
     const { response, body } = await createApi({ ...jobExecution, name: 'Job Execution' });
 
     expect(response.status).toBe(409);
     expect(body.error.code).toBe('CONFLICT');
+    expect(body.error.message).toContain('already exists');
   });
 
   it('rejects malformed JSON with 400 instead of 500', async () => {
@@ -194,7 +213,7 @@ describe('GET /api/apis', () => {
     });
   });
 
-  it('returns page meta and a stable default order', async () => {
+  it('returns page meta, a stable default order and an endpoint preview', async () => {
     const { response, body } = await listApis();
 
     expect(response.status).toBe(200);
@@ -205,6 +224,10 @@ describe('GET /api/apis', () => {
       'Gamma API',
     ]);
     expect(body.data.items[0]?.endpointCount).toBe(2);
+    expect(body.data.items[0]?.previewEndpoints.map((endpoint) => endpoint.path)).toEqual([
+      '/alpha',
+      '/alpha',
+    ]);
   });
 
   it('paginates server-side', async () => {
@@ -241,6 +264,22 @@ describe('GET /api/apis', () => {
     expect(publicOnly.body.data.items.map((item) => item.name)).toEqual(['Alpha API', 'Beta API']);
   });
 
+  it('filters by HTTP method', async () => {
+    const deleters = await listApis('?method=DELETE');
+    expect(deleters.body.data.items.map((item) => item.name)).toEqual(['Gamma API']);
+
+    const getters = await listApis('?method=GET');
+    expect(getters.body.data.meta.total).toBe(3);
+
+    const patchers = await listApis('?method=PATCH');
+    expect(patchers.body.data.meta.total).toBe(0);
+  });
+
+  it('combines the method filter with search', async () => {
+    const { body } = await listApis('?method=POST&q=alpha');
+    expect(body.data.items.map((item) => item.name)).toEqual(['Alpha API']);
+  });
+
   it('sorts by endpoint count', async () => {
     const descending = await listApis('?sort=endpoints-desc');
     expect(descending.body.data.items.map((item) => item.endpointCount)).toEqual([3, 2, 1]);
@@ -264,7 +303,7 @@ describe('GET /api/apis', () => {
 });
 
 describe('GET /api/apis/:id', () => {
-  it('returns the API with its endpoints', async () => {
+  it('returns the API with its endpoints in author-defined order', async () => {
     await createApi();
     const response = await getApiRoute(
       request('http://localhost/api/apis/job-execution'),
@@ -274,7 +313,11 @@ describe('GET /api/apis/:id', () => {
 
     expect(response.status).toBe(200);
     expect(body.data.name).toBe('Job Execution');
-    expect(body.data.endpoints).toHaveLength(3);
+    expect(body.data.endpoints.map((endpoint) => endpoint.path)).toEqual([
+      '/jobs/{jobId}/results',
+      '/jobs',
+      '/jobs',
+    ]);
   });
 
   it('returns 404 for an unknown id', async () => {
@@ -289,27 +332,31 @@ describe('GET /api/apis/:id', () => {
 });
 
 describe('PATCH /api/apis/:id', () => {
-  it('updates fields and replaces the endpoint set', async () => {
+  it('updates fields and replaces the endpoint set in the submitted order', async () => {
     await createApi();
 
     const response = await patchApiRoute(
       request('http://localhost/api/apis/job-execution', 'PATCH', {
         description: 'Submit jobs and collect their output, now with webhooks.',
-        endpoints: [{ method: 'GET', path: '/jobs', summary: 'List jobs' }],
+        endpoints: [
+          { method: 'POST', path: '/jobs', summary: 'Submit a job' },
+          { method: 'GET', path: '/jobs', summary: 'List jobs' },
+        ],
       }),
       detailContext('job-execution'),
     );
 
     const body = (await response.json()) as DetailBody;
     expect(response.status).toBe(200);
-    expect(body.data.endpoints).toHaveLength(1);
+    expect(body.data.endpoints.map((endpoint) => endpoint.path)).toEqual(['/jobs', '/jobs']);
 
     const stored = await prisma.api.findUnique({
       where: { id: 'job-execution' },
-      include: { endpoints: true },
+      include: { endpoints: { orderBy: { position: 'asc' } } },
     });
     expect(stored?.description).toContain('webhooks');
-    expect(stored?.endpoints).toHaveLength(1);
+    expect(stored?.endpoints.map((endpoint) => endpoint.method)).toEqual(['POST', 'GET']);
+    expect(stored?.endpoints.map((endpoint) => endpoint.position)).toEqual([0, 1]);
   });
 
   it('rejects an empty patch and an unknown id', async () => {
