@@ -30,12 +30,6 @@ const SUMMARY_SELECT = {
   internal: true,
   updatedAt: true,
   _count: { select: { endpoints: true } },
-  // Cards show real endpoints instead of only a count; three keeps the query small.
-  endpoints: {
-    select: { method: true, path: true },
-    orderBy: ENDPOINT_ORDER,
-    take: 3,
-  },
 } satisfies Prisma.ApiSelect;
 
 const DETAIL_SELECT = {
@@ -58,10 +52,6 @@ function toSummary(row: SummaryRow): ApiSummary {
     description: row.description,
     internal: row.internal,
     endpointCount: row._count.endpoints,
-    previewEndpoints: row.endpoints.map((endpoint) => ({
-      method: endpoint.method,
-      path: endpoint.path,
-    })),
     updatedAt: row.updatedAt.toISOString(),
   };
 }

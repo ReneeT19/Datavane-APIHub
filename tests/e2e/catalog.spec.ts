@@ -15,16 +15,63 @@ test.describe('API catalog', () => {
     await expect(page.getByTestId('pagination-summary')).toContainText('1–10 of 21');
   });
 
-  test('cards show the full description and a real endpoint preview', async ({ page }) => {
+  test('cards carry only discovery information', async ({ page }) => {
     await page.goto('/?q=scheduler');
 
     const card = page.getByTestId('api-card');
     await expect(card).toHaveCount(1);
+    await expect(card).toContainText('Compute');
+    await expect(card).toContainText('Public');
     await expect(card).toContainText('Run jobs on a schedule or when a trigger fires.');
     await expect(card).toContainText('8 endpoints');
-    // The first three endpoints in author order, not alphabetically.
-    await expect(card).toContainText('/schedules');
-    await expect(card).toContainText('+ 5 more endpoints');
+
+    // No endpoint previews, no method badges and no actions on the card itself.
+    await expect(card.locator('code')).toHaveCount(0);
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(card).not.toContainText('/schedules');
+    await expect(card).not.toContainText('GET');
+    await expect(card).not.toContainText('Edit');
+  });
+
+  test('every card is a single link with an accessible name', async ({ page }) => {
+    await page.goto('/?q=scheduler');
+
+    const card = page.getByTestId('api-card');
+    // A filtered view carries the catalog URL along as the return target.
+    await expect(card).toHaveAttribute('href', /^\/apis\/scheduler\?from=/);
+    // Visible text is the accessible name (WCAG 2.5.3), so no aria-label override.
+    await expect(card).toHaveAccessibleName(/Scheduler/);
+    await expect(card).toHaveAccessibleName(/8 endpoints/);
+    await expect(card.getByRole('link')).toHaveCount(0);
+  });
+
+  test('clicking the card body opens the API detail page', async ({ page }) => {
+    await page.goto('/?q=scheduler');
+
+    // The description paragraph, not the name: the whole card is the target.
+    await page.getByTestId('api-card').locator('p').click();
+
+    await expect(page).toHaveURL(/\/apis\/scheduler(\?|$)/);
+    await expect(page.getByTestId('api-title')).toHaveText('Scheduler');
+  });
+
+  test('a card can be reached and activated with the keyboard', async ({ page }) => {
+    await page.goto('/?q=scheduler');
+
+    const card = page.getByTestId('api-card');
+    for (let press = 0; press < 25; press += 1) {
+      await page.keyboard.press('Tab');
+      const focused = await card.evaluate((element) => element === document.activeElement);
+      if (focused) break;
+    }
+
+    await expect(card).toBeFocused();
+    const outlineStyle = await card.evaluate((element) => getComputedStyle(element).outlineStyle);
+    expect(outlineStyle).not.toBe('none');
+
+    await page.keyboard.press('Enter');
+    await expect(page).toHaveURL(/\/apis\/scheduler(\?|$)/);
+    await expect(page.getByTestId('api-title')).toHaveText('Scheduler');
   });
 
   test('search runs server-side and is reflected in the URL', async ({ page }) => {
@@ -44,6 +91,14 @@ test.describe('API catalog', () => {
 
     await expect(page.getByTestId('result-count')).toHaveText(/1 API/);
     await expect(page.getByTestId('api-card')).toContainText('Datasets');
+  });
+
+  test('search also matches endpoint summaries', async ({ page }) => {
+    // "Stop sharing" only exists as an endpoint summary in the Reports API.
+    await page.goto('/?q=Stop%20sharing');
+
+    await expect(page.getByTestId('result-count')).toHaveText(/1 API/);
+    await expect(page.getByTestId('api-card')).toContainText('Reports');
   });
 
   test('shows an empty state when nothing matches', async ({ page }) => {
@@ -133,19 +188,53 @@ test.describe('API catalog', () => {
     await expect(page.getByTestId('api-card')).toHaveCount(10);
   });
 
+  test('list-view rows link to the detail page with the return target', async ({ page }) => {
+    await page.goto('/?category=Data&view=list');
+
+    await page.getByTestId('api-row').first().getByRole('link').click();
+
+    await expect(page).toHaveURL(/\/apis\//);
+    await expect(page).toHaveURL(/from=/);
+  });
+
   test('opens an API and shows its endpoints in author order', async ({ page }) => {
     await page.goto('/apis/scheduler');
 
     await expect(page.getByTestId('api-title')).toHaveText('Scheduler');
+    await expect(page.getByText('Run jobs on a schedule or when a trigger fires.')).toBeVisible();
+    await expect(page.getByText('Public', { exact: true })).toBeVisible();
+    await expect(page.getByText('Compute', { exact: true }).first()).toBeVisible();
     await expect(page.getByTestId('endpoint-count')).toHaveText('8 endpoints');
-    await expect(page.getByTestId('endpoint-row')).toHaveCount(8);
 
-    // Position column + highlighted placeholder: the fixture order is preserved.
-    const firstRow = page.getByTestId('endpoint-row').first();
-    await expect(firstRow).toContainText('1');
-    await expect(firstRow).toContainText('/schedules');
+    const rows = page.getByTestId('endpoint-row');
+    await expect(rows).toHaveCount(8);
+
+    // Position, method, path and summary of the first and last operation.
+    await expect(rows.first()).toContainText('1');
+    await expect(rows.first()).toContainText('GET');
+    await expect(rows.first()).toContainText('/schedules');
+    await expect(rows.first()).toContainText('List schedules');
+
+    await expect(rows.last()).toContainText('/schedules/{scheduleId}/jobs');
+    await expect(rows.last()).toContainText('List jobs started by a schedule');
+  });
+
+  test('detail page offers breadcrumb, edit, delete and a JSON link', async ({ page, request }) => {
+    await page.goto('/apis/scheduler');
+
+    await expect(page.getByTestId('back-to-catalog')).toBeVisible();
     await expect(page.getByTestId('edit-api')).toBeVisible();
     await expect(page.getByTestId('delete-api')).toBeVisible();
+
+    const jsonLink = page.getByTestId('view-json');
+    await expect(jsonLink).toHaveAttribute('href', '/api/apis/scheduler');
+
+    // The link points at the real REST representation.
+    const response = await request.get('/api/apis/scheduler');
+    expect(response.status()).toBe(200);
+    const body = await response.json();
+    expect(body.data.name).toBe('Scheduler');
+    expect(body.data.endpoints).toHaveLength(8);
   });
 
   test('links from a detail page back to its category', async ({ page }) => {
@@ -154,6 +243,22 @@ test.describe('API catalog', () => {
 
     await expect(page).toHaveURL(/category=Analytics/);
     await expect(page.getByTestId('result-count')).toHaveText(/5 APIs/);
+  });
+
+  test('returning from a detail page restores search, filter, sort and page', async ({ page }) => {
+    await page.goto('/?method=DELETE&sort=endpoints-desc&page=2');
+
+    const card = page.getByTestId('api-card').first();
+    const name = await card.getByTestId('card-name').innerText();
+    await card.click();
+
+    await expect(page.getByTestId('api-title')).toHaveText(name);
+    await page.getByTestId('back-to-catalog').click();
+
+    await expect(page).toHaveURL(/method=DELETE/);
+    await expect(page).toHaveURL(/sort=endpoints-desc/);
+    await expect(page).toHaveURL(/page=2/);
+    await expect(page.getByTestId('result-count')).toHaveText(/11 APIs/);
   });
 
   test('returns a real 404 for an unknown API', async ({ page }) => {
@@ -177,5 +282,24 @@ test.describe('API catalog', () => {
       expect(overflow, `document overflows at ${width}px`).toBeLessThanOrEqual(1);
       await expect(page.getByTestId('api-card').first()).toBeVisible();
     }
+  });
+
+  test('keeps the endpoint table readable on a narrow screen', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 800 });
+    await page.goto('/apis/scheduler');
+
+    await expect(page.getByTestId('endpoint-row')).toHaveCount(8);
+    // Each cell repeats its column name for the stacked layout on narrow screens.
+    await expect(
+      page.getByTestId('endpoint-row').first().locator('td[data-label="Method"]'),
+    ).toHaveCount(1);
+    await expect(
+      page.getByTestId('endpoint-row').first().locator('td[data-label="Path"]'),
+    ).toHaveCount(1);
+
+    const overflow = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    );
+    expect(overflow).toBeLessThanOrEqual(1);
   });
 });

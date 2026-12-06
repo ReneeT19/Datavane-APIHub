@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildQueryString,
+  catalogHref,
   DEFAULT_PAGE_SIZE,
   hasActiveFilters,
   parseListParams,
-  withNotice,
 } from '@/lib/list-params';
 
 describe('parseListParams', () => {
@@ -120,12 +120,19 @@ describe('buildQueryString', () => {
   });
 });
 
-describe('withNotice', () => {
-  it('adds the first query parameter', () => {
-    expect(withNotice('/', 'deleted')).toBe('/?notice=deleted');
+describe('catalogHref', () => {
+  it('returns the catalog root for the default view', () => {
+    expect(catalogHref(parseListParams({}))).toBe('/');
   });
 
-  it('appends to an existing query string', () => {
-    expect(withNotice('/?q=job', 'deleted')).toBe('/?q=job&notice=deleted');
+  it('returns a catalog URL including the query string', () => {
+    expect(catalogHref(parseListParams({ q: 'job', method: 'DELETE' }))).toBe(
+      '/?q=job&method=DELETE',
+    );
+  });
+
+  it('applies overrides on top of the current state', () => {
+    const params = parseListParams({ category: 'Data', page: '2' });
+    expect(catalogHref(params, { category: '', page: 1 })).toBe('/');
   });
 });

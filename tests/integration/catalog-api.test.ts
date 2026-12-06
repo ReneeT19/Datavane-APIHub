@@ -26,7 +26,6 @@ interface ListBody {
       category: string;
       internal: boolean;
       endpointCount: number;
-      previewEndpoints: { method: string; path: string }[];
     }[];
     meta: { page: number; pageSize: number; total: number; totalPages: number };
   };
@@ -213,7 +212,7 @@ describe('GET /api/apis', () => {
     });
   });
 
-  it('returns page meta, a stable default order and an endpoint preview', async () => {
+  it('returns page meta and a stable default order', async () => {
     const { response, body } = await listApis();
 
     expect(response.status).toBe(200);
@@ -224,10 +223,25 @@ describe('GET /api/apis', () => {
       'Gamma API',
     ]);
     expect(body.data.items[0]?.endpointCount).toBe(2);
-    expect(body.data.items[0]?.previewEndpoints.map((endpoint) => endpoint.path)).toEqual([
-      '/alpha',
-      '/alpha',
+  });
+
+  it('returns lightweight summaries without endpoint payloads', async () => {
+    const { body } = await listApis();
+
+    // The cards need the count, not the endpoints: the list response must not carry
+    // endpoint data at all (that is what the detail endpoint is for).
+    expect(Object.keys(body.data.items[0] ?? {}).sort()).toEqual([
+      'category',
+      'description',
+      'endpointCount',
+      'id',
+      'internal',
+      'name',
+      'updatedAt',
     ]);
+    expect(body.data.items[0]).not.toHaveProperty('endpoints');
+    expect(body.data.items[0]).not.toHaveProperty('previewEndpoints');
+    expect(JSON.stringify(body.data.items)).not.toContain('"path"');
   });
 
   it('paginates server-side', async () => {

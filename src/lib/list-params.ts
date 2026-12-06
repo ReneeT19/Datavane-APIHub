@@ -87,10 +87,13 @@ export function buildQueryString(
   return query ? `?${query}` : '';
 }
 
-/** Adds a one-off notice flag to a catalog URL (`/?q=job&notice=deleted`). */
-export function withNotice(href: string, notice: string): string {
-  const separator = href.includes('?') ? '&' : '?';
-  return `${href}${separator}notice=${notice}`;
+/** The catalog URL for a given view state, e.g. `/?q=job&sort=name-asc`. */
+export function catalogHref(
+  params: Partial<ListParams>,
+  overrides: Partial<ListParams> = {},
+): string {
+  const query = buildQueryString(params, overrides);
+  return query ? `/${query}` : '/';
 }
 
 export type { SortKey };

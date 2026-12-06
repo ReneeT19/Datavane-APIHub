@@ -1,13 +1,16 @@
 import { expect, test } from '@playwright/test';
 
 /**
- * Full CRUD round-trip through the UI, calling the real REST API.
- * `describe.serial` keeps the order; `afterAll` removes the record if an
- * assertion fails halfway through, so the seeded catalog stays clean.
+ * Full CRUD round-trip through the UI, calling the real REST API. Edit and Delete
+ * live on the detail page now, so the flow is: catalog card → detail → edit/delete.
+ * `describe.serial` keeps the order; `afterAll` removes the record if an assertion
+ * fails halfway through, so the seeded catalog stays clean.
  */
 test.describe.serial('create → edit → delete an API', () => {
   const uniqueName = `Playwright API ${Date.now()}`;
   const editedName = `${uniqueName} edited`;
+  const catalogQuery = `/?q=${encodeURIComponent(uniqueName)}`;
+  const from = encodeURIComponent('/?q=Playwright');
   let apiId: string | null = null;
 
   test.afterAll(async ({ request }) => {
@@ -49,18 +52,27 @@ test.describe.serial('create → edit → delete an API', () => {
     expect(apiId).toBeTruthy();
   });
 
-  test('appears as a card in the catalog', async ({ page }) => {
-    await page.goto('/?q=Playwright');
+  test('appears as a card and opens from the card', async ({ page }) => {
+    await page.goto(catalogQuery);
 
-    await expect(page.getByTestId('api-card')).toHaveCount(1);
-    await expect(page.getByTestId('api-card')).toContainText(uniqueName);
-    await expect(page.getByTestId('api-card')).toContainText('QA');
-    await expect(page.getByTestId('api-card')).toContainText('2 endpoints');
+    const card = page.getByTestId('api-card');
+    await expect(card).toHaveCount(1);
+    await expect(card).toContainText(uniqueName);
+    await expect(card).toContainText('QA');
+    await expect(card).toContainText('2 endpoints');
+
+    await card.click();
+
+    await expect(page.getByTestId('api-title')).toHaveText(uniqueName);
+    expect(page.url()).toContain('/apis/');
+    expect(page.url()).toContain('from=');
   });
 
-  test('edits from the card', async ({ page }) => {
-    await page.goto('/?q=Playwright');
-    await page.getByTestId('card-edit').click();
+  test('edits from the detail page and persists the change', async ({ page }) => {
+    await page.goto(`/apis/${apiId}?from=${from}`);
+    await page.getByTestId('edit-api').click();
+
+    await expect(page).toHaveURL(new RegExp(`${apiId}/edit`));
 
     await page.getByTestId('name-input').fill(editedName);
     await page.getByLabel('Remove endpoint 2').click();
@@ -68,12 +80,17 @@ test.describe.serial('create → edit → delete an API', () => {
     await page.getByTestId('submit-api').click();
 
     await expect(page.getByTestId('api-title')).toHaveText(editedName);
+    // The return target survives the edit round-trip.
+    expect(page.url()).toContain(`from=${from}`);
+
+    await page.reload();
+    await expect(page.getByTestId('api-title')).toHaveText(editedName);
     await expect(page.getByTestId('endpoint-row')).toHaveCount(1);
     await expect(page.getByText('/things/{thingId}')).toBeVisible();
   });
 
-  test('deletes from the card and stays on the filtered catalog', async ({ page }) => {
-    await page.goto('/?q=Playwright');
+  test('deletes from the detail page and returns to the filtered catalog', async ({ page }) => {
+    await page.goto(`/apis/${apiId}?from=${from}`);
 
     await page.getByTestId('delete-api').click();
     await expect(page.getByRole('dialog')).toBeVisible();
@@ -85,6 +102,10 @@ test.describe.serial('create → edit → delete an API', () => {
     await expect(page.getByTestId('notice-banner')).toBeVisible();
     await expect(page.getByTestId('api-card')).toHaveCount(0);
     await expect(page.getByTestId('empty-state')).toBeVisible();
+
+    // The deletion is persisted, not just a client-side removal.
+    const response = await page.request.get(`/api/apis/${apiId}`);
+    expect(response.status()).toBe(404);
 
     apiId = null;
   });

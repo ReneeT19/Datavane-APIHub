@@ -6,7 +6,7 @@ export function AppHeader() {
   return (
     <header className={styles.header}>
       <div className={styles.inner}>
-        <Link href="/" className={styles.brand} aria-label="APIHub home">
+        <Link href="/" className={styles.brand}>
           <span className={styles.mark} aria-hidden="true">
             ◆
           </span>

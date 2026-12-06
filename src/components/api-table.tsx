@@ -1,13 +1,15 @@
 import Link from 'next/link';
 import { formatDate } from '@/lib/format';
+import { apiDetailHref } from '@/lib/links';
 import type { ApiSummary } from '@/lib/types';
 import styles from './api-table.module.scss';
 
 /**
- * Server component: the table is rendered on the server and shipped as HTML.
- * Rows are plain links, so the catalog works without client-side routing JS.
+ * Server component: the optional list view. The name cell is the only link on the
+ * row (the trailing arrow is decorative), so each row has exactly one target and
+ * one tab stop, and the `from` parameter keeps the current catalog state.
  */
-export function ApiTable({ items }: { items: ApiSummary[] }) {
+export function ApiTable({ items, from }: { items: ApiSummary[]; from?: string }) {
   return (
     <div className={styles.wrapper}>
       <div className={styles.scroller}>
@@ -41,7 +43,7 @@ export function ApiTable({ items }: { items: ApiSummary[] }) {
             {items.map((api) => (
               <tr key={api.id} className={styles.bodyRow} data-testid="api-row">
                 <td className={styles.cell}>
-                  <Link href={`/apis/${api.id}`} className={styles.nameLink}>
+                  <Link href={apiDetailHref(api.id, from)} className={styles.nameLink}>
                     <span className={styles.name}>{api.name}</span>
                     <span className={styles.description}>{api.description}</span>
                   </Link>
@@ -70,14 +72,8 @@ export function ApiTable({ items }: { items: ApiSummary[] }) {
                 <td className={`${styles.cell} ${styles.hideMedium}`}>
                   <span className={styles.updated}>{formatDate(api.updatedAt)}</span>
                 </td>
-                <td className={styles.cell}>
-                  <Link
-                    href={`/apis/${api.id}`}
-                    className={styles.chevron}
-                    aria-label={`Open ${api.name}`}
-                  >
-                    →
-                  </Link>
+                <td className={styles.cell} aria-hidden="true">
+                  <span className={styles.chevron}>→</span>
                 </td>
               </tr>
             ))}

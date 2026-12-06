@@ -33,6 +33,10 @@ interface ApiFormProps {
   mode: 'create' | 'edit';
   categories: string[];
   initial?: ApiDetail;
+  /** Where to go after a successful save (keeps the catalog return target). */
+  successHref?: string;
+  /** Where "Cancel" goes. */
+  cancelHref?: string;
 }
 
 let rowSequence = 0;
@@ -53,7 +57,7 @@ const MAX_DESCRIPTION = 280;
  * A 422 response's `details[].field` (e.g. "endpoints.0.path") is mapped straight
  * onto the matching input, so server-side and client-side errors look identical.
  */
-export function ApiForm({ mode, categories, initial }: ApiFormProps) {
+export function ApiForm({ mode, categories, initial, successHref, cancelHref }: ApiFormProps) {
   const router = useRouter();
 
   const [values, setValues] = useState<FormValues>(() => ({
@@ -136,7 +140,7 @@ export function ApiForm({ mode, categories, initial }: ApiFormProps) {
       return;
     }
 
-    router.push(`/apis/${result.data.id}`);
+    router.push(successHref ?? `/apis/${result.data.id}`);
     router.refresh();
   }
 
@@ -330,7 +334,7 @@ export function ApiForm({ mode, categories, initial }: ApiFormProps) {
 
       <div className={styles.actions}>
         <Link
-          href={mode === 'create' ? '/' : `/apis/${initial?.id ?? ''}`}
+          href={cancelHref ?? (mode === 'create' ? '/' : `/apis/${initial?.id ?? ''}`)}
           className={styles.cancelButton}
         >
           Cancel

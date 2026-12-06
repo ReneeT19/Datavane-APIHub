@@ -1,26 +1,53 @@
 @use 'mixins' as *;
 
 .page {
-  max-width: 1020px;
+  max-width: 1040px;
 }
 
-.back {
-  display: inline-flex;
-  margin-bottom: 0.9rem;
+/* ---------------------------------------------------------------- Breadcrumb */
+
+.breadcrumb {
+  margin-bottom: 1rem;
+}
+
+.breadcrumbList {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+}
+
+.crumbLink {
   color: var(--text-muted);
-  font-size: 0.85rem;
   font-weight: 500;
   @include focus-ring;
 
   &:hover {
     color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 3px;
   }
 }
+
+.crumbSeparator {
+  color: var(--text-faint);
+}
+
+.crumbCurrent {
+  color: var(--text);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------------- Header */
 
 .header {
   @include card;
   padding: clamp(1rem, 2.4vw, 1.6rem);
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.4rem;
   box-shadow: var(--shadow-sm);
 }
 
@@ -32,32 +59,49 @@
   gap: 1rem;
 }
 
+.titleBlock {
+  min-width: 0;
+}
+
+.eyebrow {
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
 .title {
-  font-size: clamp(1.55rem, 3vw, 2.05rem);
+  margin-top: 0.3rem;
+  font-size: clamp(1.5rem, 2.8vw, 1.95rem);
   line-height: 1.15;
-  letter-spacing: -0.025em;
+  letter-spacing: -0.03em;
 }
 
 .description {
-  max-width: 62ch;
-  margin-top: 0.5rem;
+  max-width: 64ch;
+  margin-top: 0.45rem;
   color: var(--text-muted);
+  font-size: 0.94rem;
+  line-height: 1.6;
 }
 
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.5rem;
 }
 
 .editButton {
   display: inline-flex;
   align-items: center;
-  padding: 0.5rem 0.9rem;
+  padding: 0.45rem 0.85rem;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   background: var(--surface);
-  font-size: 0.88rem;
+  font-size: 0.86rem;
   font-weight: 600;
   @include focus-ring;
 
@@ -67,10 +111,29 @@
   }
 }
 
+.jsonLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.45rem 0.75rem;
+  border-radius: var(--radius-sm);
+  color: var(--accent);
+  font-size: 0.84rem;
+  font-weight: 600;
+  @include focus-ring;
+
+  &:hover {
+    background: var(--accent-soft);
+    color: var(--accent-strong);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+}
+
 .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.4rem 2rem;
+  gap: 1.25rem 2rem;
   margin-top: 1.15rem;
   padding-top: 1rem;
   border-top: 1px solid var(--border);
@@ -81,9 +144,10 @@
 
   dt {
     color: var(--text-faint);
-    font-size: 0.68rem;
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
     font-weight: 600;
-    letter-spacing: 0.07em;
+    letter-spacing: 0.1em;
     text-transform: uppercase;
   }
 
@@ -93,6 +157,10 @@
     font-weight: 500;
     font-variant-numeric: tabular-nums;
   }
+}
+
+.metaMuted {
+  color: var(--text-muted);
 }
 
 .methodList {
@@ -112,23 +180,14 @@
   }
 }
 
-.positionHead,
-.positionCell {
-  width: 3rem;
-}
+/* --------------------------------------------------------------- Endpoints */
 
-.positionCell {
-  color: var(--text-faint);
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.endpointsHeader {
+.sectionHead {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
-  gap: 1rem;
+  gap: 0.5rem 1rem;
   margin-bottom: 0.6rem;
 }
 
@@ -140,6 +199,7 @@
 .sectionMeta {
   color: var(--text-muted);
   font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .tableWrapper {
@@ -154,32 +214,41 @@
   text-align: left;
 }
 
-.tableHead {
+.headCell {
   padding: 0.65rem 1rem;
   background: var(--surface-inset);
   border-bottom: 1px solid var(--border);
   color: var(--text-faint);
-  font-size: 0.7rem;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
   font-weight: 600;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
   white-space: nowrap;
 }
 
-.tableCell {
+.cell {
   padding: 0.7rem 1rem;
   border-bottom: 1px solid var(--border);
   vertical-align: middle;
 }
 
 .bodyRow {
-  &:last-child .tableCell {
+  &:last-child .cell {
     border-bottom: none;
   }
 
   &:hover {
     background: var(--surface-inset);
   }
+}
+
+.positionCell {
+  width: 3rem;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .path {
@@ -192,7 +261,7 @@
   padding: 0 0.15rem;
   border-radius: 3px;
   background: var(--accent-soft);
-  color: var(--accent);
+  color: var(--accent-strong);
   font-weight: 600;
 }
 
@@ -201,16 +270,77 @@
   font-size: 0.88rem;
 }
 
+.endpointEmpty {
+  @include card;
+  padding: 1.5rem 1.25rem;
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
 .footnote {
   margin-top: 0.8rem;
   color: var(--text-faint);
   font-size: 0.78rem;
+}
 
-  code {
-    padding: 0.1rem 0.3rem;
-    border: 1px solid var(--border);
-    border-radius: 4px;
-    background: var(--surface-muted);
-    font-size: 0.76rem;
+/*
+ * Narrow screens: the table becomes a stack of definition-like blocks. The thead is
+ * visually hidden but stays in the accessibility tree, and each cell repeats its
+ * column name via `data-label`, so the information does not depend on column
+ * headers being visible.
+ */
+@media (max-width: 640px) {
+  .table {
+    min-width: 0;
+  }
+
+  .table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .table,
+  .table tbody,
+  .table tr,
+  .table td {
+    display: block;
+    width: 100%;
+  }
+
+  .bodyRow {
+    padding: 0.75rem 1rem;
+    border-bottom: 1px solid var(--border);
+
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+
+  .cell {
+    padding: 0.12rem 0;
+    border: none;
+  }
+
+  .cell[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    color: var(--text-faint);
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .positionCell {
+    width: auto;
   }
 }

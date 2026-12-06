@@ -8,7 +8,8 @@ import { EmptyState } from '@/components/empty-state';
 import { NoticeBanner } from '@/components/notice-banner';
 import { Pagination } from '@/components/pagination';
 import { ViewToggle } from '@/components/view-toggle';
-import { buildQueryString, hasActiveFilters, parseListParams, withNotice } from '@/lib/list-params';
+import { apiDetailHref } from '@/lib/links';
+import { catalogHref, hasActiveFilters, parseListParams } from '@/lib/list-params';
 import { getCatalogStats, listApis, listCategories } from '@/server/catalog';
 import styles from './page.module.scss';
 
@@ -39,8 +40,12 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
   const notice = typeof rawSearchParams.notice === 'string' ? rawSearchParams.notice : undefined;
   const isFiltered = hasActiveFilters(params);
-  // Deleting from a card returns to this exact view, not to an unfiltered list.
-  const deletedHref = withNotice(`/${buildQueryString(params)}`, 'deleted');
+
+  // The current catalog URL travels with every detail link, so "back to the
+  // catalog" restores the search, filters, sort and page the user came from.
+  // The default view stays at "/" to keep plain URLs short.
+  const from = catalogHref(params);
+  const returnTo = from === '/' ? undefined : from;
 
   return (
     <div>
@@ -81,14 +86,14 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
           {result.items.length === 0 ? (
             <EmptyState
               filtered={isFiltered}
-              resetHref={isFiltered ? '/' : `/${buildQueryString(params, { page: 1 })}`}
+              resetHref={isFiltered ? '/' : catalogHref(params, { page: 1 })}
             />
           ) : params.view === 'list' ? (
-            <ApiTable items={result.items} />
+            <ApiTable items={result.items} from={returnTo} />
           ) : (
             <div className={styles.grid} data-testid="card-grid">
               {result.items.map((api) => (
-                <ApiCard key={api.id} api={api} deletedHref={deletedHref} />
+                <ApiCard key={api.id} api={api} href={apiDetailHref(api.id, returnTo)} />
               ))}
             </div>
           )}

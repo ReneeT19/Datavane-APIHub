@@ -21,27 +21,34 @@
 
   --border: #e3e7f0;
   --border-strong: #c8d0e0;
+  /* Boundary of text inputs/selects: 3:1 against the surface (WCAG 1.4.11). */
+  --border-input: #7f8a9e;
 
   --text: #101423;
   --text-muted: #57617a;
-  --text-faint: #7c869e;
+  --text-faint: #646d80;
 
   --accent: #3d5afe;
   --accent-strong: #2b46d9;
   --accent-contrast: #ffffff;
   --accent-soft: #e9ecff;
 
+  /* Status colours are used for indicators (dots, badges), not body text. */
   --success: #0d9f6e;
   --success-soft: #e6f7f0;
   --danger: #d92d20;
   --danger-strong: #b42318;
   --danger-soft: #fef3f2;
 
-  --method-get: #0d9f6e;
-  --method-post: #2563eb;
-  --method-put: #b45309;
-  --method-patch: #7c3aed;
-  --method-delete: #d92d20;
+  /*
+   * Method colours are small text on a 12% tint of themselves, so each value is
+   * dark enough to keep >= 4.5:1 on both --surface and its own badge tint.
+   */
+  --method-get: #087a55;
+  --method-post: #1d4ed8;
+  --method-put: #96450a;
+  --method-patch: #6d28d9;
+  --method-delete: #b42318;
 
   --radius-sm: 6px;
   --radius-md: 10px;
@@ -68,6 +75,7 @@
 
     --border: #222c42;
     --border-strong: #33405c;
+    --border-input: #66738c;
 
     --text: #e9edf7;
     --text-muted: #9aa5bd;
