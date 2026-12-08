@@ -12,6 +12,7 @@ export function AppFooter() {
     <footer className={styles.footer}>
       <div className={styles.inner}>
         <span>APIHub · Datavane API catalog · seeded from apis.json</span>
+        <span>© 2026 Datavane. All rights reserved.</span>
 
         <nav className={styles.links} aria-label="Developer endpoints">
           <a
