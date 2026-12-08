@@ -83,6 +83,10 @@ export function DeleteApiButton({
           with <code>npm run db:restore</code>.
         </p>
 
+        <p className={styles.dialogRequest} data-testid="delete-request">
+          <code>DELETE /api/apis/{apiId}</code>
+        </p>
+
         {error ? (
           <p className={styles.error} role="alert">
             {error}

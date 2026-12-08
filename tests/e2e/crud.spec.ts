@@ -31,6 +31,9 @@ test.describe.serial('create → edit → delete an API', () => {
     await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible();
     await expect(page).toHaveURL(/\/apis\/new$/);
 
+    // The REST contract is stated where it is true: this form really does POST here.
+    await expect(page.getByTestId('request-hint')).toHaveText('Creating sends POST /api/apis');
+
     // Errors are live: the message disappears on the keystroke that fixes the field,
     // not only after another "Save changes" click.
     await page.getByTestId('name-input').fill('X');
@@ -88,6 +91,11 @@ test.describe.serial('create → edit → delete an API', () => {
 
     await expect(page).toHaveURL(new RegExp(`${apiId}/edit`));
 
+    // The editor names the call it is about to make.
+    await expect(page.getByTestId('request-hint')).toHaveText(
+      `Saving sends PATCH /api/apis/${apiId}`,
+    );
+
     await page.getByTestId('name-input').fill(editedName);
     await page.getByLabel('Remove endpoint 2').click();
     await page.getByTestId('endpoint-path-0').fill('/things/{thingId}');
@@ -109,6 +117,8 @@ test.describe.serial('create → edit → delete an API', () => {
     await page.getByTestId('delete-api').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('dialog')).toContainText(editedName);
+    // The confirmation names the exact call too.
+    await expect(page.getByTestId('delete-request')).toHaveText(`DELETE /api/apis/${apiId}`);
     await page.getByTestId('confirm-delete').click();
 
     await expect(page).toHaveURL(/q=Playwright/);

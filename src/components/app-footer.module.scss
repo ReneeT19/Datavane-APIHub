@@ -18,6 +18,13 @@
   color: var(--text-muted);
 }
 
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 .link {
   font-family: var(--font-mono);
   font-size: 0.78rem;

@@ -67,6 +67,20 @@
   }
 }
 
+/* The exact call this dialog makes, so the REST contract is visible at the action. */
+.dialogRequest {
+  margin-top: 0.5rem;
+
+  code {
+    padding: 0.1rem 0.3rem;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    background: var(--surface-inset);
+    color: var(--text-muted);
+    font-size: 0.74rem;
+  }
+}
+
 .error {
   margin-top: 0.75rem;
   padding: 0.5rem 0.65rem;

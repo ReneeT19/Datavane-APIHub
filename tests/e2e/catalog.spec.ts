@@ -15,6 +15,28 @@ test.describe('API catalog', () => {
     await expect(page.getByTestId('pagination-summary')).toContainText('1–10 of 21');
   });
 
+  test('the footer links the REST surface without claiming to be served by it', async ({
+    page,
+  }) => {
+    await page.goto('/');
+
+    // Links *to* the endpoints, opened in a new tab so a demo never loses the app.
+    const restLink = page.getByTestId('footer-rest-api');
+    await expect(restLink).toHaveAttribute('href', '/api/apis');
+    await expect(restLink).toHaveAttribute('target', '_blank');
+
+    const healthLink = page.getByTestId('footer-health');
+    await expect(healthLink).toHaveAttribute('href', '/api/health');
+    await expect(healthLink).toHaveAttribute('target', '_blank');
+
+    // The old, inaccurate "this page's data comes from GET /api/apis" claim is gone:
+    // reads are server-rendered in-process, so the page must not say otherwise.
+    await expect(page.getByText(/data comes from/i)).toHaveCount(0);
+
+    const footer = page.getByRole('navigation', { name: 'Developer endpoints' });
+    await expect(footer).toBeVisible();
+  });
+
   test('cards carry only discovery information', async ({ page }) => {
     await page.goto('/?q=scheduler');
 

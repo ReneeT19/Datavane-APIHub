@@ -77,44 +77,6 @@
   }
 }
 
-.note {
-  padding: 0.75rem 0.8rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--surface-inset);
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.noteTitle {
-  color: var(--text);
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.noteBody {
-  margin-top: 0.35rem;
-  line-height: 1.6;
-
-  code {
-    padding: 0 0.2rem;
-    border-radius: 3px;
-    background: var(--surface-muted);
-    font-size: 0.72rem;
-  }
-}
-
-.noteLink {
-  display: inline-block;
-  margin-top: 0.5rem;
-  color: var(--accent);
-  font-weight: 600;
-  @include focus-ring;
-}
-
 @media (max-width: 900px) {
   .sidebar {
     position: static;
@@ -137,9 +99,5 @@
 
   .active {
     border-color: var(--accent);
-  }
-
-  .note {
-    display: none;
   }
 }

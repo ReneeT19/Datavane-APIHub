@@ -22,6 +22,10 @@ interface CategorySidebarProps {
 /**
  * Server component: every entry is a plain link that sets one query parameter, so
  * the current category is shareable, bookmarkable and works without JavaScript.
+ *
+ * The sidebar stays purely navigational. The "this catalog is also an API" story is
+ * told where it is actually true — the REST call shown next to Save/Delete and the
+ * JSON link on a detail page — instead of as a note nobody scrolls to.
  */
 export function CategorySidebar({ params, categories, allCount }: CategorySidebarProps) {
   const hrefFor = (category: string) => `/${buildQueryString(params, { category, page: 1 })}`;
@@ -49,16 +53,6 @@ export function CategorySidebar({ params, categories, allCount }: CategorySideba
           />
         ))}
       </nav>
-
-      <div className={styles.note}>
-        <p className={styles.noteTitle}>Also an API</p>
-        <p className={styles.noteBody}>
-          This catalog is served by <code>/api/apis</code> — the same REST endpoints the UI uses.
-        </p>
-        <Link href="/api/apis" className={styles.noteLink}>
-          View JSON →
-        </Link>
-      </div>
     </aside>
   );
 }

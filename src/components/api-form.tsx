@@ -378,6 +378,19 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
       ) : null}
 
       <div className={styles.actions}>
+        {/*
+          The REST contract, shown where it is actually true: this form is a client
+          component, so saving really is this HTTP call. It replaces the old sidebar
+          note that claimed the catalog was "served by" /api/apis, which it is not —
+          reads are server-rendered in-process from src/server/catalog.ts.
+        */}
+        <p className={styles.requestHint} data-testid="request-hint">
+          {mode === 'create' ? 'Creating sends' : 'Saving sends'}{' '}
+          <code>
+            {mode === 'create' ? 'POST /api/apis' : `PATCH /api/apis/${initial?.id ?? ''}`}
+          </code>
+        </p>
+
         <Link
           href={cancelHref ?? (mode === 'create' ? '/' : `/apis/${initial?.id ?? ''}`)}
           className={styles.cancelButton}
