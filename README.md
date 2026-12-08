@@ -577,11 +577,12 @@ minute, and the read-only MCP adapter described in §13.1.
 
 ## 17. Demo notes
 
-`docs/APIHub-Presentation.pptx` is the interview deck (17 slides, every element editable):
-introduction and stack, the app link, then architecture, contracts, seed semantics, accessibility,
-tests and trade-offs. `docs/SPEAKER-NOTES.md` is the separate briefing for it — timings, the
-slide-by-slide script, the live demo path, the questions I expect and the risks. Short cues for each
-slide are also in the PowerPoint notes pane.
+`docs/APIHub-Presentation.pptx` is the interview deck (7 slides, every element editable). The session is
+demo-first: the deck is a six-minute briefing — what the app is, the stack, the architecture, six
+implementation highlights, where it goes next — and then the running app and the code carry the rest.
+`docs/SPEAKER-NOTES.md` is the separate briefing for it: timings, slide cues, the live demo path, the code
+walk, the questions I expect and the risks. Short cues for each slide are also in the PowerPoint notes
+pane. The earlier long cut is kept as `docs/APIHub-Presentation-long.pptx` (17 slides, superseded).
 
 `docs/PRESENTATION.md` contains a 15–20 minute walkthrough script, the questions I expect from the panel
 with answers, and three small changes that are easy to make live.
