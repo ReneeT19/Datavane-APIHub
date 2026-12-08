@@ -4,17 +4,26 @@
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  padding: 0.6rem 0.85rem;
+  padding: 0.5rem 0.5rem 0.5rem 0.85rem;
   margin-bottom: 0.9rem;
   border-radius: var(--radius-md);
   border: 1px solid color-mix(in srgb, var(--success) 35%, transparent);
   background: color-mix(in srgb, var(--success) 12%, var(--surface));
   color: var(--text);
   font-size: 0.88rem;
+}
+
+.text {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
 
   &::before {
     content: '✓';
     display: grid;
+    flex: 0 0 auto;
     place-items: center;
     width: 1.15rem;
     height: 1.15rem;
@@ -23,5 +32,26 @@
     color: var(--surface);
     font-size: 0.7rem;
     font-weight: 700;
+  }
+}
+
+.dismiss {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+  line-height: 1;
+  @include focus-ring;
+
+  &:hover {
+    background: color-mix(in srgb, var(--text) 8%, transparent);
+    color: var(--text);
   }
 }

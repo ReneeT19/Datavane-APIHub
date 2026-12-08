@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>APIHub — one PATCH request, end to end</title>
+    <style>
+      :root { color-scheme: dark; }
+      html, body { margin: 0; padding: 0; background: #0a0e18; }
+      svg { display: block; width: 100%; height: auto; }
+      text { font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; }
+      .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    </style>
+  </head>
+  <body>
+    <svg viewBox="0 0 1600 1000" role="img" aria-label="One PATCH request traced end to end: browser form, Zod, fetch, route handler, service layer, PostgreSQL, response, server re-render">
+      <!-- canvas -->
+      <rect x="0" y="0" width="1600" height="1000" fill="#0a0e18" />
+
+      <!-- title -->
+      <text x="140" y="66" font-size="38" font-weight="700" fill="#e9edf7" letter-spacing="-0.5">One PATCH request, end to end</text>
+      <text x="140" y="100" font-size="17" fill="#9aa5bd">
+        Click “Save changes” on /apis/job-execution/edit — 9 hops, and every status code is owned by exactly one layer
+      </text>
+
+      <!-- band A: browser -->
+      <rect x="140" y="150" width="1360" height="280" rx="16" fill="#4ade80" fill-opacity="0.045" stroke="#4ade80" stroke-opacity="0.28" />
+      <circle cx="166" cy="174" r="4" fill="#4ade80" />
+      <text x="180" y="179" font-size="12.5" font-weight="700" fill="#7fb894" letter-spacing="1.4">BROWSER · your machine</text>
+
+      <!-- band B: server -->
+      <rect x="140" y="440" width="1360" height="515" rx="16" fill="#6b83ff" fill-opacity="0.05" stroke="#6b83ff" stroke-opacity="0.28" />
+      <circle cx="166" cy="464" r="4" fill="#6b83ff" />
+      <text x="180" y="469" font-size="12.5" font-weight="700" fill="#8296d8" letter-spacing="1.4">SERVER · localhost:3001 · Node runtime</text>
+
+      <!-- spine -->
+      <line x1="196" y1="226" x2="196" y2="906" stroke="#33405c" stroke-width="2" />
+
+      <!-- 1 -->
+      <rect x="240" y="190" width="1220" height="72" rx="12" fill="#111726" stroke="#4ade80" stroke-opacity="0.45" />
+      <rect x="240" y="190" width="4" height="72" rx="2" fill="#4ade80" />
+      <circle cx="196" cy="226" r="16" fill="#161e30" stroke="#4ade80" />
+      <text x="196" y="231" font-size="13" font-weight="700" fill="#4ade80" text-anchor="middle">1</text>
+      <text x="272" y="220" font-size="16.5" font-weight="600" fill="#e9edf7">Click “Save changes” — form state becomes a payload</text>
+      <text x="272" y="245" font-size="12.5" fill="#9aa5bd" class="mono">src/components/api-form.tsx · handleSubmit() · preventDefault()</text>
+      <rect x="1290" y="212" width="150" height="28" rx="14" fill="#161e30" stroke="#4ade80" stroke-opacity="0.4" />
+      <text x="1365" y="230" font-size="12" fill="#4ade80" text-anchor="middle">0 ms</text>
+
+      <!-- 2 -->
+      <rect x="240" y="270" width="1220" height="72" rx="12" fill="#111726" stroke="#4ade80" stroke-opacity="0.45" />
+      <rect x="240" y="270" width="4" height="72" rx="2" fill="#4ade80" />
+      <circle cx="196" cy="306" r="16" fill="#161e30" stroke="#4ade80" />
+      <text x="196" y="311" font-size="13" font-weight="700" fill="#4ade80" text-anchor="middle">2</text>
+      <text x="272" y="300" font-size="16.5" font-weight="600" fill="#e9edf7">The same Zod schema runs in the browser</text>
+      <text x="272" y="325" font-size="12.5" fill="#9aa5bd" class="mono">createApiSchema.safeParse(payload) → inline field errors</text>
+      <rect x="1290" y="292" width="150" height="28" rx="14" fill="#161e30" stroke="#8b97b5" stroke-opacity="0.4" />
+      <text x="1365" y="310" font-size="12" fill="#8b97b5" text-anchor="middle">no request</text>
+
+      <!-- 3 -->
+      <rect x="240" y="350" width="1220" height="72" rx="12" fill="#111726" stroke="#f0b357" stroke-opacity="0.45" />
+      <rect x="240" y="350" width="4" height="72" rx="2" fill="#f0b357" />
+      <circle cx="196" cy="386" r="16" fill="#161e30" stroke="#f0b357" />
+      <text x="196" y="391" font-size="13" font-weight="700" fill="#f0b357" text-anchor="middle">3</text>
+      <text x="272" y="380" font-size="16.5" font-weight="600" fill="#e9edf7">requestJson() crosses the trust boundary</text>
+      <text x="272" y="405" font-size="12.5" fill="#9aa5bd" class="mono">fetch PATCH /api/apis/job-execution · JSON · same origin</text>
+      <rect x="1290" y="372" width="150" height="28" rx="14" fill="#f0b357" fill-opacity="0.12" stroke="#f0b357" stroke-opacity="0.4" />
+      <text x="1365" y="390" font-size="12" fill="#f0b357" text-anchor="middle">network</text>
+
+      <!-- 4 -->
+      <rect x="240" y="470" width="1220" height="72" rx="12" fill="#111726" stroke="#f0b357" stroke-opacity="0.45" />
+      <rect x="240" y="470" width="4" height="72" rx="2" fill="#f0b357" />
+      <circle cx="196" cy="506" r="16" fill="#161e30" stroke="#f0b357" />
+      <text x="196" y="511" font-size="13" font-weight="700" fill="#f0b357" text-anchor="middle">4</text>
+      <text x="272" y="500" font-size="16.5" font-weight="600" fill="#e9edf7">Route handler unwraps the request</text>
+      <text x="272" y="525" font-size="12.5" fill="#9aa5bd" class="mono">src/app/api/apis/[id]/route.ts · await params (Next 15) · readJson()</text>
+      <rect x="1290" y="492" width="150" height="28" rx="14" fill="#f87171" fill-opacity="0.1" stroke="#f87171" stroke-opacity="0.4" />
+      <text x="1365" y="510" font-size="12" fill="#f87171" text-anchor="middle">400 bad JSON</text>
+
+      <!-- 5 -->
+      <rect x="240" y="550" width="1220" height="72" rx="12" fill="#111726" stroke="#f0b357" stroke-opacity="0.45" />
+      <rect x="240" y="550" width="4" height="72" rx="2" fill="#f0b357" />
+      <circle cx="196" cy="586" r="16" fill="#161e30" stroke="#f0b357" />
+      <text x="196" y="591" font-size="13" font-weight="700" fill="#f0b357" text-anchor="middle">5</text>
+      <text x="272" y="580" font-size="16.5" font-weight="600" fill="#e9edf7">Validated again — the client is never trusted</text>
+      <text x="272" y="605" font-size="12.5" fill="#9aa5bd" class="mono">updateApiSchema.safeParse(body) → details[].field = “endpoints.2.path”</text>
+      <rect x="1290" y="572" width="150" height="28" rx="14" fill="#f87171" fill-opacity="0.1" stroke="#f87171" stroke-opacity="0.4" />
+      <text x="1365" y="590" font-size="12" fill="#f87171" text-anchor="middle">422 invalid</text>
+
+      <!-- 6 -->
+      <rect x="240" y="630" width="1220" height="72" rx="12" fill="#111726" stroke="#a882ff" stroke-opacity="0.45" />
+      <rect x="240" y="630" width="4" height="72" rx="2" fill="#a882ff" />
+      <circle cx="196" cy="666" r="16" fill="#161e30" stroke="#a882ff" />
+      <text x="196" y="671" font-size="13" font-weight="700" fill="#a882ff" text-anchor="middle">6</text>
+      <text x="272" y="660" font-size="16.5" font-weight="600" fill="#e9edf7">Service layer: existence check, then one update</text>
+      <text x="272" y="685" font-size="12.5" fill="#9aa5bd" class="mono">src/server/catalog.ts · updateApi() · endpoints: deleteMany + create(position)</text>
+      <rect x="1290" y="652" width="150" height="28" rx="14" fill="#f87171" fill-opacity="0.1" stroke="#f87171" stroke-opacity="0.4" />
+      <text x="1365" y="670" font-size="12" fill="#f87171" text-anchor="middle">404 not found</text>
+
+      <!-- 7 -->
+      <rect x="240" y="710" width="1220" height="72" rx="12" fill="#111726" stroke="#2dd4a7" stroke-opacity="0.45" />
+      <rect x="240" y="710" width="4" height="72" rx="2" fill="#2dd4a7" />
+      <circle cx="196" cy="746" r="16" fill="#161e30" stroke="#2dd4a7" />
+      <text x="196" y="751" font-size="13" font-weight="700" fill="#2dd4a7" text-anchor="middle">7</text>
+      <text x="272" y="740" font-size="16.5" font-weight="600" fill="#e9edf7">PostgreSQL decides the constraint, not a pre-check</text>
+      <text x="272" y="765" font-size="12.5" fill="#9aa5bd" class="mono">UPDATE Api + DELETE/INSERT Endpoint (position 0..n) · one transaction</text>
+      <rect x="1290" y="732" width="150" height="28" rx="14" fill="#f87171" fill-opacity="0.1" stroke="#f87171" stroke-opacity="0.4" />
+      <text x="1365" y="750" font-size="12" fill="#f87171" text-anchor="middle">409 duplicate</text>
+
+      <!-- 8 -->
+      <rect x="240" y="790" width="1220" height="72" rx="12" fill="#111726" stroke="#a882ff" stroke-opacity="0.45" />
+      <rect x="240" y="790" width="4" height="72" rx="2" fill="#a882ff" />
+      <circle cx="196" cy="826" r="16" fill="#161e30" stroke="#a882ff" />
+      <text x="196" y="831" font-size="13" font-weight="700" fill="#a882ff" text-anchor="middle">8</text>
+      <text x="272" y="820" font-size="16.5" font-weight="600" fill="#e9edf7">Client navigates, then asks the server to re-read</text>
+      <text x="272" y="845" font-size="12.5" fill="#9aa5bd" class="mono">{ data: ApiDetail } → router.push(detail) · router.refresh()</text>
+      <rect x="1290" y="812" width="150" height="28" rx="14" fill="#4ade80" fill-opacity="0.1" stroke="#4ade80" stroke-opacity="0.4" />
+      <text x="1365" y="830" font-size="12" fill="#4ade80" text-anchor="middle">200 ok</text>
+
+      <!-- 9 -->
+      <rect x="240" y="870" width="1220" height="72" rx="12" fill="#111726" stroke="#6b83ff" stroke-opacity="0.45" />
+      <rect x="240" y="870" width="4" height="72" rx="2" fill="#6b83ff" />
+      <circle cx="196" cy="906" r="16" fill="#161e30" stroke="#6b83ff" />
+      <text x="196" y="911" font-size="13" font-weight="700" fill="#6b83ff" text-anchor="middle">9</text>
+      <text x="272" y="900" font-size="16.5" font-weight="600" fill="#e9edf7">Server Component re-renders the detail page</text>
+      <text x="272" y="925" font-size="12.5" fill="#9aa5bd" class="mono">getApiById() → fresh HTML for /apis/job-execution — no client cache to drift</text>
+      <rect x="1290" y="892" width="150" height="28" rx="14" fill="#6b83ff" fill-opacity="0.12" stroke="#6b83ff" stroke-opacity="0.4" />
+      <text x="1365" y="910" font-size="12" fill="#6b83ff" text-anchor="middle">HTML</text>
+    </svg>
+  </body>
+</html>

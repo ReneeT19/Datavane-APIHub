@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { CopyButton } from '@/components/copy-button';
 import { DeleteApiButton } from '@/components/delete-api-button';
 import { MethodBadge } from '@/components/method-badge';
 import { formatDate, pluralize } from '@/lib/format';
@@ -45,6 +46,7 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
 
   const api = await getApiById(id);
 
+  // unknown ids - 404
   if (!api) notFound();
 
   // Where "Catalog" goes back to: the exact list the user came from, validated so
@@ -58,6 +60,18 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
 
   return (
     <article className={styles.page}>
+      {/*
+        Explicit way back. It points at the catalog URL the user actually came from
+        (search, filters, sort and page included) instead of relying on the browser's
+        back arrow, which is not discoverable and can leave the application entirely.
+      */}
+      <Link href={from} className={styles.back} data-testid="back-button">
+        <span className={styles.backArrow} aria-hidden="true">
+          ←
+        </span>
+        Back to catalog
+      </Link>
+
       <nav className={styles.breadcrumb} aria-label="Breadcrumb">
         <ol className={styles.breadcrumbList}>
           <li>
@@ -201,7 +215,10 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
                       <MethodBadge method={endpoint.method} />
                     </td>
                     <td className={styles.cell} data-label="Path">
-                      <code className={styles.path}>{renderPath(endpoint.path)}</code>
+                      <span className={styles.pathCell}>
+                        <code className={styles.path}>{renderPath(endpoint.path)}</code>
+                        <CopyButton value={endpoint.path} noun="path" />
+                      </span>
                     </td>
                     <td className={`${styles.cell} ${styles.summaryCell}`} data-label="Summary">
                       {endpoint.summary}

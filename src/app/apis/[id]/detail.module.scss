@@ -4,6 +4,37 @@
   max-width: 1040px;
 }
 
+/* ------------------------------------------------------------------- Back */
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-bottom: 0.35rem;
+  padding: 0.3rem 0.55rem 0.3rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  font-weight: 600;
+  @include focus-ring;
+
+  &:hover {
+    border-color: var(--border);
+    background: var(--surface);
+    color: var(--accent);
+  }
+}
+
+.backArrow {
+  display: inline-block;
+  transition: transform 120ms ease;
+}
+
+.back:hover .backArrow {
+  transform: translateX(-2px);
+}
+
 /* ---------------------------------------------------------------- Breadcrumb */
 
 .breadcrumb {
@@ -249,6 +280,14 @@
   font-family: var(--font-mono);
   font-size: 0.76rem;
   font-variant-numeric: tabular-nums;
+}
+
+.pathCell {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem;
+  min-width: 0;
 }
 
 .path {

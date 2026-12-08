@@ -1,5 +1,4 @@
 # APIHub
-testing push
 
 A browsable catalog of the 21 Datavane APIs shipped in `apis.json`. It lists, searches, sorts,
 creates, edits and deletes APIs, and opens any API to show its endpoints and details.
@@ -186,6 +185,17 @@ catalog URL as `?from=…`; the detail page's breadcrumb and post-delete redirec
 validated by `safeInternalPath()` (`src/lib/links.ts`), which rejects absolute/protocol-relative URLs,
 hashes and over-long values — the parameter can only ever point inside this application. The same
 target is threaded through the edit page so an edit round-trip returns to the filtered catalog too.
+The detail page also offers an explicit **← Back to catalog** button above the breadcrumb, pointing at
+the same validated target: leaving a page should not require the browser's back arrow.
+
+### 5.4 Post-mutation feedback
+
+Create, edit and delete confirmations ride in the URL (`/?notice=deleted`) so the server can render
+them without any client state, but the flag is treated as a **one-shot event, not page state**:
+`NoticeBanner` shows the message, then removes the flag from the URL with `history.replaceState` (no
+server round-trip, no extra history entry), and the banner is dismissible and retires itself after
+8 seconds. A refresh, a bookmark or a shared link therefore never replays a message about an action
+someone else took — which is what a plain `?notice=…` parameter used to do forever.
 
 ---
 
@@ -290,6 +300,12 @@ the matching inputs, so client- and server-side errors look identical. The same 
 `apis.json` at seed time: a hand-edited fixture fails loudly instead of writing half-valid rows. (It
 caught a real issue: `/users/@me` was initially rejected by the path pattern.)
 
+Inline messages are **derived from the current values on every render**, gated by whether the user has
+attempted a save. Nothing is stored per submit, so a field stops being marked invalid on the keystroke
+that fixes it (and the top-level "Please fix the highlighted fields" banner disappears with it) instead
+of waiting for the next "Save changes" click. A previous server response (409/422) is discarded as soon
+as the payload it described is edited.
+
 **Ids are collision-safe without a race.** `createApi` inserts with the name's slug. If that id is
 already taken — including by a concurrent request that won the race — the unique constraint fires on
 `id`, and the service retries with a short random suffix (`payments-api-3f9a2b1c`), up to three
@@ -317,10 +333,16 @@ name, its catalog, and this project's blue design tokens rather than anyone else
   description and the endpoint total. Endpoint previews, method badges and Edit/Delete actions are
   deliberately **not** on the card: discovery stays calm, and destructive actions live next to the data
   they change.
-- **Detail page**: breadcrumb (`Catalog / Category / API`) that returns to the filtered catalog, the
-  full name and description, category, visibility, endpoint count, methods, last-updated date, and a
-  table of **every endpoint in author order** with position, method, path and summary. Actions are
-  Edit, Delete (native `<dialog>` confirmation) and a visible **View JSON** link to `GET /api/apis/:id`.
+- **Detail page**: an explicit **← Back to catalog** button and a breadcrumb (`Catalog / Category / API`)
+  that both return to the filtered catalog, the full name and description, category, visibility,
+  endpoint count, methods, last-updated date, and a table of **every endpoint in author order** with
+  position, method, path and summary. Each path has a one-click **Copy** button (clipboard API with a
+  fallback for insecure contexts) so a path can be pasted into curl or code without manual selection.
+  Actions are Edit, Delete (native `<dialog>` confirmation) and a visible **View JSON** link to
+  `GET /api/apis/:id`.
+- **Post-mutation banner**: a dismissible confirmation above the results ("API deleted — it no longer
+  appears in the catalog") that cleans its own URL flag away, so it confirms an action once instead of
+  becoming part of the page (§5.4).
 - **Optional list view** (`▦ Cards` / `≡ List`) keeps a dense table for comparison; the choice is in
   the URL (`?view=list`).
 - **Toolbar**: debounced search, HTTP-method filter, sort, visibility filter and a "Clear filters" link
@@ -335,11 +357,11 @@ name, its catalog, and this project's blue design tokens rather than anyone else
 
 ## 10. Testing
 
-| Layer                             | Command                    | Count | What it protects                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| --------------------------------- | -------------------------- | ----- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Unit (`tests/unit`)               | `npm test`                 | 111   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                         |
-| Integration (`tests/integration`) | `npm run test:integration` | 29    | The real REST handlers against real PostgreSQL: 201/409/422/404/204 paths, search across four fields, category/visibility/method filters, pagination, relation-count sorting, **summary payloads without endpoint data**, endpoint ordering, id-collision retry, FK cascade — plus the **seed contract** (import preserves edits, `--restore` resets, atomic, no synthetic timestamps).                                                                                                                                    |
-| E2E (`tests/e2e`)                 | `npm run test:e2e`         | 34    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb **return-state restoration**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
+| Layer                             | Command                    | Count | What it protects                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------------------------------- | -------------------------- | ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Unit (`tests/unit`)               | `npm test`                 | 111   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                            |
+| Integration (`tests/integration`) | `npm run test:integration` | 29    | The real REST handlers against real PostgreSQL: 201/409/422/404/204 paths, search across four fields, category/visibility/method filters, pagination, relation-count sorting, **summary payloads without endpoint data**, endpoint ordering, id-collision retry, FK cascade — plus the **seed contract** (import preserves edits, `--restore` resets, atomic, no synthetic timestamps).                                                                                                                                                                                                                                                                                       |
+| E2E (`tests/e2e`)                 | `npm run test:e2e`         | 36    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb and back-button **return-state restoration**, **copy an endpoint path to the clipboard**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, **live inline error clearing while typing**, a **one-shot dismissible delete notice**, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
 
 Trade-off: the UI is covered by E2E rather than component tests. A component test for a server-rendered
 card would mostly re-assert markup, and the same behaviour is already covered end-to-end in a browser.
@@ -367,6 +389,11 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
   test), a skip link, semantic `<nav>`/`<main>` landmarks, `aria-current` on the active category and
   view, `aria-live` result counts, labelled inputs with `aria-invalid` and `role="alert"` errors, and a
   native `<dialog>` with `aria-labelledby` and an autofocused Cancel button for deletion.
+- **Copy buttons:** the accessible name starts with the visible label ("Copy path /schedules" /
+  "Copied path /schedules", WCAG 2.5.3), the outcome is announced through a polite live region rather
+  than colour alone, and the button keeps a ≥ 24 px target (WCAG 2.5.8).
+- **Confirmation banner:** `role="status"` announces the message, the dismiss button is a real button
+  with an accessible name, and the banner never traps the user in a state they cannot clear.
 - **Not verified here:** no screen-reader pass (VoiceOver/NVDA), no 400 % zoom/reflow check, no user
   testing of the copy. Those are the next steps before anyone calls it "WCAG compliant".
 
@@ -436,27 +463,31 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
 16. **No optimistic UI.** After a mutation the component calls `router.refresh()` and waits for the
     server render. Trade-off: tens of milliseconds of extra latency in exchange for never showing a
     state the database does not have.
-17. **Categories are free text with suggestions** (a `<datalist>` seeded from existing values) rather
+17. **A post-mutation notice is the one URL parameter that is deliberately _not_ state.** `?notice=…`
+    exists only so the server can render the confirmation on the first paint; the client removes it
+    immediately (§5.4). Trade-off: the message is not part of a shared link — which is the point, since
+    it describes an action the sharer took, not something the recipient can act on.
+18. **Categories are free text with suggestions** (a `<datalist>` seeded from existing values) rather
     than a lookup table. Trade-off: "Compute" and "compute" would be two categories; the filter is
     case-insensitive to soften that.
-18. **Pagination defaults to 10 rows, capped at 50.** `pageSize` is part of the URL contract so a
+19. **Pagination defaults to 10 rows, capped at 50.** `pageSize` is part of the URL contract so a
     reviewer can ask for `?pageSize=50` live.
-19. **No endpoint pagination on the detail page.** The largest API has 10 endpoints; a second paginator
+20. **No endpoint pagination on the detail page.** The largest API has 10 endpoints; a second paginator
     would add noise without protecting anything.
-20. **Docker publishes PostgreSQL on host port `5434`, not `5432`.** This machine already runs a native
+21. **Docker publishes PostgreSQL on host port `5434`, not `5432`.** This machine already runs a native
     PostgreSQL on 5432, and Docker's port mapping is shadowed by it.
-21. **`package.json#prisma.seed` registers the seed for `prisma migrate reset`.** It is deprecated in
+22. **`package.json#prisma.seed` registers the seed for `prisma migrate reset`.** It is deprecated in
     Prisma 7 in favour of `prisma.config.ts`. Acceptable on Prisma 6; noted as a follow-up.
-22. **Theme follows the OS** (`prefers-color-scheme`) with no manual toggle. Trade-off: no in-app
+23. **Theme follows the OS** (`prefers-color-scheme`) with no manual toggle. Trade-off: no in-app
     switch, but zero theme state to hydrate and both palettes are one token block.
-23. **No i18n, no analytics, no feature flags.** Out of scope for a 20-minute demo.
-24. **Dates are real UTC ISO strings, rendered in UTC.** The fixture has no dates, so seeded rows share
+24. **No i18n, no analytics, no feature flags.** Out of scope for a 20-minute demo.
+25. **Dates are real UTC ISO strings, rendered in UTC.** The fixture has no dates, so seeded rows share
     the import time; editing an API is the only thing that moves `updatedAt`.
-25. **The API returns one error envelope, not RFC 7807** (`application/problem+json`). One predictable
+26. **The API returns one error envelope, not RFC 7807** (`application/problem+json`). One predictable
     shape is easier for the form to consume.
-26. **No root `loading.tsx` skeleton.** It would flush the shell before the page resolves, which turns a
+27. **No root `loading.tsx` skeleton.** It would flush the shell before the page resolves, which turns a
     real `404` into a `200` with a not-found body. Correct status codes win over a skeleton.
-27. **The detail page's empty endpoints state is defensive.** Validation requires at least one endpoint,
+28. **The detail page's empty endpoints state is defensive.** Validation requires at least one endpoint,
     so it is unreachable through the REST API; it exists for data that predates that rule.
 
 ### 13.1 A read-only MCP adapter (future, not implemented)
@@ -538,6 +569,12 @@ minute, and the read-only MCP adapter described in §13.1.
 ---
 
 ## 17. Demo notes
+
+`docs/APIHub-Presentation.pptx` is the interview deck (17 slides, every element editable):
+introduction and stack, the app link, then architecture, contracts, seed semantics, accessibility,
+tests and trade-offs. `docs/SPEAKER-NOTES.md` is the separate briefing for it — timings, the
+slide-by-slide script, the live demo path, the questions I expect and the risks. Short cues for each
+slide are also in the PowerPoint notes pane.
 
 `docs/PRESENTATION.md` contains a 15–20 minute walkthrough script, the questions I expect from the panel
 with answers, and three small changes that are easy to make live.

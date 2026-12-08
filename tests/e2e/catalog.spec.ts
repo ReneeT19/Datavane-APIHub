@@ -222,6 +222,9 @@ test.describe('API catalog', () => {
   test('detail page offers breadcrumb, edit, delete and a JSON link', async ({ page, request }) => {
     await page.goto('/apis/scheduler');
 
+    // An explicit way back, in addition to the breadcrumb: no browser back arrow needed.
+    await expect(page.getByTestId('back-button')).toBeVisible();
+    await expect(page.getByTestId('back-button')).toHaveAttribute('href', '/');
     await expect(page.getByTestId('back-to-catalog')).toBeVisible();
     await expect(page.getByTestId('edit-api')).toBeVisible();
     await expect(page.getByTestId('delete-api')).toBeVisible();
@@ -235,6 +238,27 @@ test.describe('API catalog', () => {
     const body = await response.json();
     expect(body.data.name).toBe('Scheduler');
     expect(body.data.endpoints).toHaveLength(8);
+  });
+
+  test('copies an endpoint path to the clipboard', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/apis/scheduler');
+
+    const firstRow = page.getByTestId('endpoint-row').first();
+    const copyButton = firstRow.getByTestId('copy-path');
+
+    // The accessible name says which path will be copied (WCAG 2.5.3: it also starts
+    // with the visible label, "Copy").
+    await expect(copyButton).toHaveAccessibleName('Copy path /schedules');
+
+    await copyButton.click();
+
+    await expect(copyButton).toContainText('Copied');
+    await expect(copyButton).toHaveAttribute('aria-label', 'Copied path /schedules');
+    // The result is announced, not only coloured.
+    await expect(page.getByText('/schedules copied to the clipboard.')).toBeAttached();
+
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/schedules');
   });
 
   test('links from a detail page back to its category', async ({ page }) => {
@@ -253,6 +277,15 @@ test.describe('API catalog', () => {
     await card.click();
 
     await expect(page.getByTestId('api-title')).toHaveText(name);
+
+    // The explicit back button carries the same return target as the breadcrumb.
+    const backButton = page.getByTestId('back-button');
+    await expect(backButton).toBeVisible();
+    const backHref = await backButton.getAttribute('href');
+    expect(backHref).toContain('method=DELETE');
+    expect(backHref).toContain('sort=endpoints-desc');
+    expect(backHref).toContain('page=2');
+
     await page.getByTestId('back-to-catalog').click();
 
     await expect(page).toHaveURL(/method=DELETE/);

@@ -81,7 +81,9 @@ export default async function CatalogPage({ searchParams }: CatalogPageProps) {
 
           <CatalogToolbar params={params} />
 
-          {notice ? <NoticeBanner notice={notice} /> : null}
+          {/* Always mounted: the banner keeps its message while the URL flag is
+              being cleaned up, and disappears on its own afterwards. */}
+          <NoticeBanner notice={notice} />
 
           {result.items.length === 0 ? (
             <EmptyState

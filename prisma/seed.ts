@@ -45,8 +45,7 @@ function readFixture(): ApiSeed[] {
   const fixturePath = path.join(process.cwd(), 'apis.json');
   const raw = readFileSync(fixturePath, 'utf8');
 
-  // Parse through Zod so a malformed hand edit fails loudly at seed time instead of
-  // writing half-valid rows.
+  // Parse through Zod so a malformed hand edit fails loudly at seed time.
   const records = apiFixtureSchema.parse(JSON.parse(raw) as unknown);
 
   const duplicateIds = records

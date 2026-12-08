@@ -2,6 +2,10 @@
 
 A 15–20 minute walkthrough, the questions I expect, and three changes that are easy to make live.
 
+> **Slides:** `docs/APIHub-Presentation.pptx` (17 slides, editable) with `docs/SPEAKER-NOTES.md` as the
+> briefing — timings, per-slide script, live demo path, question bank and risks. This file is the
+> original free-form script and still the reference for the three live changes (§"Three changes").
+
 ---
 
 ## Before the call (2 minutes)

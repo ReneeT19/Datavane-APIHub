@@ -47,6 +47,25 @@ function newRow(): EndpointRow {
 }
 
 const MAX_DESCRIPTION = 280;
+const FORM_ERROR = 'Please fix the highlighted fields and try again.';
+const NO_ERRORS: FieldError[] = [];
+
+/** Request payload for the current form state (row keys are UI-only). */
+function toPayload(values: FormValues) {
+  return {
+    name: values.name,
+    category: values.category,
+    description: values.description,
+    internal: values.internal,
+    endpoints: values.endpoints.map(({ method, path, summary }) => ({ method, path, summary })),
+  };
+}
+
+/** Every rule violation in the current form state, from the shared schema. */
+function errorsFor(values: FormValues): FieldError[] {
+  const parsed = createApiSchema.safeParse(toPayload(values));
+  return parsed.success ? NO_ERRORS : toFieldErrors(parsed.error);
+}
 
 /**
  * Create/edit form.
@@ -56,6 +75,11 @@ const MAX_DESCRIPTION = 280;
  *   2. again in POST/PATCH, because a client is never trusted.
  * A 422 response's `details[].field` (e.g. "endpoints.0.path") is mapped straight
  * onto the matching input, so server-side and client-side errors look identical.
+ *
+ * Errors are **derived from the current values on every render** rather than stored
+ * once per submit: the messages appear after the first save attempt, then track the
+ * form keystroke by keystroke, so a field stops being marked invalid on the very
+ * keystroke that fixes it instead of only after the next "Save changes".
  */
 export function ApiForm({ mode, categories, initial, successHref, cancelHref }: ApiFormProps) {
   const router = useRouter();
@@ -73,15 +97,31 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
     })) ?? [newRow()],
   }));
 
-  const [errors, setErrors] = useState<FieldError[]>([]);
-  const [formError, setFormError] = useState<string | null>(null);
+  /** False until the first save attempt: an untouched empty form shows no errors. */
+  const [submitted, setSubmitted] = useState(false);
+  const [serverErrors, setServerErrors] = useState<FieldError[]>(NO_ERRORS);
+  const [serverMessage, setServerMessage] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
+  const liveErrors = errorsFor(values);
+  const visibleErrors = [...(submitted ? liveErrors : []), ...serverErrors];
+  const formError = serverMessage ?? (submitted && liveErrors.length > 0 ? FORM_ERROR : null);
+
   const errorFor = (field: string): string | undefined =>
-    errors.find((error) => error.field === field)?.message;
+    visibleErrors.find((error) => error.field === field)?.message;
+
+  /**
+   * Any edit invalidates a previous server response (a 409/422 describes the payload
+   * that was sent), while the client-side errors simply recompute on the next render.
+   */
+  function clearServerFeedback() {
+    setServerErrors((current) => (current.length === 0 ? current : NO_ERRORS));
+    setServerMessage((current) => (current === null ? current : null));
+  }
 
   function update<K extends keyof FormValues>(field: K, value: FormValues[K]) {
     setValues((current) => ({ ...current, [field]: value }));
+    clearServerFeedback();
   }
 
   function updateEndpoint(index: number, patch: Partial<EndpointRow>) {
@@ -91,10 +131,12 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
         position === index ? { ...endpoint, ...patch } : endpoint,
       ),
     }));
+    clearServerFeedback();
   }
 
   function addEndpoint() {
     setValues((current) => ({ ...current, endpoints: [...current.endpoints, newRow()] }));
+    clearServerFeedback();
   }
 
   function removeEndpoint(index: number) {
@@ -102,28 +144,22 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
       ...current,
       endpoints: current.endpoints.filter((_, position) => position !== index),
     }));
+    clearServerFeedback();
   }
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setFormError(null);
 
-    const payload = {
-      name: values.name,
-      category: values.category,
-      description: values.description,
-      internal: values.internal,
-      endpoints: values.endpoints.map(({ method, path, summary }) => ({ method, path, summary })),
-    };
+    setSubmitted(true);
+    clearServerFeedback();
 
+    const payload = toPayload(values);
     const parsed = createApiSchema.safeParse(payload);
-    if (!parsed.success) {
-      setErrors(toFieldErrors(parsed.error));
-      setFormError('Please fix the highlighted fields and try again.');
-      return;
-    }
 
-    setErrors([]);
+    // The inline messages are already on screen: `submitted` is true and the derived
+    // error list describes exactly this payload.
+    if (!parsed.success) return;
+
     setIsSubmitting(true);
 
     const url = mode === 'create' ? '/api/apis' : `/api/apis/${initial?.id ?? ''}`;
@@ -135,8 +171,8 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
     setIsSubmitting(false);
 
     if (!result.ok) {
-      setErrors(result.error.details ?? []);
-      setFormError(result.error.message);
+      setServerErrors(result.error.details ?? NO_ERRORS);
+      setServerMessage(result.error.message);
       return;
     }
 
@@ -251,6 +287,8 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
           {values.endpoints.map((endpoint, index) => {
             const pathError = errorFor(`endpoints.${index}.path`);
             const summaryError = errorFor(`endpoints.${index}.summary`);
+            const pathErrorId = `endpoint-${index}-path-error`;
+            const summaryErrorId = `endpoint-${index}-summary-error`;
 
             return (
               <div
@@ -282,6 +320,7 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
                     placeholder="/jobs/{jobId}/results"
                     aria-label={`Path for endpoint ${index + 1}`}
                     aria-invalid={Boolean(pathError)}
+                    aria-describedby={pathError ? pathErrorId : undefined}
                     data-testid={`endpoint-path-${index}`}
                   />
 
@@ -292,6 +331,7 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
                     placeholder="List the results of a job"
                     aria-label={`Summary for endpoint ${index + 1}`}
                     aria-invalid={Boolean(summaryError)}
+                    aria-describedby={summaryError ? summaryErrorId : undefined}
                     data-testid={`endpoint-summary-${index}`}
                   />
 
@@ -306,9 +346,14 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
                   </button>
                 </div>
 
-                {pathError || summaryError ? (
-                  <p className={styles.rowError} role="alert">
-                    {pathError ?? summaryError}
+                {pathError ? (
+                  <p id={pathErrorId} className={styles.rowError} role="alert">
+                    {pathError}
+                  </p>
+                ) : null}
+                {summaryError ? (
+                  <p id={summaryErrorId} className={styles.rowError} role="alert">
+                    {summaryError}
                   </p>
                 ) : null}
               </div>

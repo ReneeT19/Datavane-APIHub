@@ -1,0 +1,57 @@
+@use 'mixins' as *;
+
+.wrapper {
+  display: inline-flex;
+  align-items: center;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  /* 24px minimum hit area (WCAG 2.5.8, Target Size Minimum). */
+  min-height: 1.6rem;
+  padding: 0.15rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 0.74rem;
+  font-weight: 600;
+  white-space: nowrap;
+  @include focus-ring;
+
+  &:hover {
+    border-color: var(--border-strong);
+    background: var(--surface);
+    color: var(--accent);
+  }
+
+  &[data-status='copied'] {
+    border-color: color-mix(in srgb, var(--success) 45%, transparent);
+    background: var(--success-soft);
+    color: var(--success);
+  }
+
+  &[data-status='failed'] {
+    border-color: color-mix(in srgb, var(--danger) 45%, transparent);
+    background: var(--danger-soft);
+    color: var(--danger-strong);
+  }
+}
+
+.icon {
+  display: grid;
+  place-items: center;
+}
+
+.label {
+  line-height: 1;
+}
+
+@media (max-width: 640px) {
+  /* On stacked rows the cell padding is tight; keep the label, drop the glyph. */
+  .icon {
+    display: none;
+  }
+}

@@ -85,7 +85,7 @@ function toEndpointRows(endpoints: EndpointInput[]): Prisma.EndpointCreateWithou
   }));
 }
 
-/** Search + filters pushed down to SQL (ILIKE via `mode: 'insensitive'`). */
+/** Search + filters pushed down to SQL. */
 function buildWhere(params: ListParams): Prisma.ApiWhereInput {
   const where: Prisma.ApiWhereInput = {};
 
@@ -124,6 +124,7 @@ function buildWhere(params: ListParams): Prisma.ApiWhereInput {
   return where;
 }
 
+// where meta carries total and totalPages, so the caller can render a paginator without a second query.
 export async function listApis(params: ListParams): Promise<ListResult> {
   const where = buildWhere(params);
 
@@ -154,6 +155,7 @@ export async function getApiById(id: string): Promise<ApiDetail | null> {
   return row ? toDetail(row) : null;
 }
 
+// sidebar numbers for APIs
 export async function listCategories(): Promise<CategoryCount[]> {
   const groups = await prisma.api.groupBy({
     by: ['category'],
@@ -164,6 +166,7 @@ export async function listCategories(): Promise<CategoryCount[]> {
   return groups.map((group) => ({ category: group.category, count: group._count._all }));
 }
 
+// 3 aggregates in one query: total APIs, total endpoints, total categories. The counts are used in the header and sidebar, so we don't want to make three separate queries.
 export async function getCatalogStats(): Promise<CatalogStats> {
   const [apiCount, endpointCount, categories] = await Promise.all([
     prisma.api.count(),
@@ -209,7 +212,7 @@ export async function createApi(input: CreateApiInput): Promise<ApiDetail> {
       const fields = uniqueConstraintFields(error);
       if (!fields) throw error;
 
-      // The name is the only other uniqueness rule a user can see; say so precisely.
+      // The name is the only other uniqueness rule a user can see.
       if (fields.includes('name')) {
         throw new ConflictError(`An API named “${input.name}” already exists.`);
       }
