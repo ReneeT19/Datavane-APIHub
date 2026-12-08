@@ -21,3 +21,4 @@ coverage/
 *.tsbuildinfo
 next-env.d.ts
 *.log
+/docs/
