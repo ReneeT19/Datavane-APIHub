@@ -5,9 +5,8 @@ import type { ApiSummary } from '@/lib/types';
 import styles from './api-table.module.scss';
 
 /**
- * Server component: the optional list view. The name cell is the only link on the
- * row (the trailing arrow is decorative), so each row has exactly one target and
- * one tab stop, and the `from` parameter keeps the current catalog state.
+ * Server component: the optional list view. The name and trailing details action
+ * link to the same API, and the `from` parameter keeps the current catalog state.
  */
 export function ApiTable({ items, from }: { items: ApiSummary[]; from?: string }) {
   return (
@@ -72,8 +71,14 @@ export function ApiTable({ items, from }: { items: ApiSummary[]; from?: string }
                 <td className={`${styles.cell} ${styles.hideMedium}`}>
                   <span className={styles.updated}>{formatDate(api.updatedAt)}</span>
                 </td>
-                <td className={styles.cell} aria-hidden="true">
-                  <span className={styles.chevron}>→</span>
+                <td className={styles.cell}>
+                  <Link
+                    href={apiDetailHref(api.id, from)}
+                    className={styles.detailsLink}
+                    data-testid="api-row-details"
+                  >
+                    View Details <span className={styles.chevron} aria-hidden="true">→</span>
+                  </Link>
                 </td>
               </tr>
             ))}

@@ -116,10 +116,24 @@
   }
 }
 
+.detailsLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 600;
+  white-space: nowrap;
+  @include focus-ring;
+
+  &:hover {
+    color: var(--accent-strong);
+  }
+}
+
 .chevron {
-  color: var(--text-faint);
+  color: inherit;
   font-size: 1rem;
-  text-align: right;
 }
 
 @media (max-width: 900px) {

@@ -210,10 +210,15 @@ test.describe('API catalog', () => {
     await expect(page.getByTestId('api-card')).toHaveCount(10);
   });
 
-  test('list-view rows link to the detail page with the return target', async ({ page }) => {
+  test('list-view details action opens the detail page with the return target', async ({
+    page,
+  }) => {
     await page.goto('/?category=Data&view=list');
 
-    await page.getByTestId('api-row').first().getByRole('link').click();
+    const detailsLink = page.getByTestId('api-row').first().getByTestId('api-row-details');
+    await expect(detailsLink).toHaveText('View Details →');
+    await expect(detailsLink).toHaveAttribute('href', /\/apis\/.+\?from=/);
+    await detailsLink.click();
 
     await expect(page).toHaveURL(/\/apis\//);
     await expect(page).toHaveURL(/from=/);
