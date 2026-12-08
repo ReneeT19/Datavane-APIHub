@@ -1,10 +1,10 @@
+// category links, counts come from the database
 import Link from 'next/link';
 import { buildQueryString, type ListParams } from '@/lib/list-params';
 import type { CategoryCount } from '@/lib/types';
 import styles from './category-sidebar.module.scss';
 
-/** Category glyphs keep the sidebar scannable without adding icon dependencies. */
-export const CATEGORY_GLYPHS: Record<string, string> = {
+const CATEGORY_GLYPHS: Record<string, string> = {
   Analytics: '◈',
   Compute: '⌘',
   Data: '▤',
@@ -19,14 +19,6 @@ interface CategorySidebarProps {
   allCount: number;
 }
 
-/**
- * Server component: every entry is a plain link that sets one query parameter, so
- * the current category is shareable, bookmarkable and works without JavaScript.
- *
- * The sidebar stays purely navigational. The "this catalog is also an API" story is
- * told where it is actually true — the REST call shown next to Save/Delete and the
- * JSON link on a detail page — instead of as a note nobody scrolls to.
- */
 export function CategorySidebar({ params, categories, allCount }: CategorySidebarProps) {
   const hrefFor = (category: string) => `/${buildQueryString(params, { category, page: 1 })}`;
 

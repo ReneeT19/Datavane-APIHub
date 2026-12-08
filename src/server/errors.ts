@@ -1,10 +1,6 @@
+// expected failures (404, 409, 400) travel as AppError subclasses
 import type { ApiErrorCode } from '@/lib/types';
 
-/**
- * Expected failures (404, 409, bad JSON) are thrown as AppError subclasses and
- * translated to the JSON error envelope in `src/server/http.ts`. Anything else
- * is a bug and becomes a 500 with a server-side log.
- */
 export class AppError extends Error {
   readonly status: number;
   readonly code: ApiErrorCode;

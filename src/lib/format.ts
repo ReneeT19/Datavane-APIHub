@@ -1,4 +1,4 @@
-/** Small presentation helpers (no React, no Prisma — trivially unit-testable). */
+// dates render in utc so server and client output match
 
 const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
   day: '2-digit',

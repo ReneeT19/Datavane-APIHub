@@ -8,11 +8,9 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 interface RouteContext {
-  // Next.js 15 passes dynamic params as a promise.
   params: Promise<{ id: string }>;
 }
 
-/** GET /api/apis/:id → { data: ApiDetail } */
 export async function GET(_request: NextRequest, { params }: RouteContext): Promise<Response> {
   try {
     const { id } = await params;
@@ -24,11 +22,6 @@ export async function GET(_request: NextRequest, { params }: RouteContext): Prom
   }
 }
 
-/**
- * PATCH /api/apis/:id — partial update.
- * Providing `endpoints` replaces the whole endpoint list (that is what the form sends).
- * → { data: ApiDetail }
- */
 export async function PATCH(request: NextRequest, { params }: RouteContext): Promise<Response> {
   try {
     const { id } = await params;
@@ -42,7 +35,6 @@ export async function PATCH(request: NextRequest, { params }: RouteContext): Pro
   }
 }
 
-/** DELETE /api/apis/:id → 204 (endpoints are removed by the FK cascade). */
 export async function DELETE(_request: NextRequest, { params }: RouteContext): Promise<Response> {
   try {
     const { id } = await params;

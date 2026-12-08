@@ -1,12 +1,5 @@
 import styles from './app-footer.module.scss';
 
-/**
- * Quiet developer affordances, not provenance claims.
- *
- * These are links *to* the REST surface, which is true no matter how a page reads its
- * data: reads are server-rendered in-process from `src/server/catalog.ts`, and only
- * writes travel through `/api/apis` (see the call shown next to Save and Delete).
- */
 export function AppFooter() {
   return (
     <footer className={styles.footer}>

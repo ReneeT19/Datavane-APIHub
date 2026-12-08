@@ -2,10 +2,6 @@
 
 import Link from 'next/link';
 
-/**
- * Route-level error boundary.
- * Usually means Postgres is not running — the message points at the fix.
- */
 export default function Error({ error, reset }: { error: Error; reset: () => void }) {
   return (
     <div style={{ maxWidth: '42rem', paddingBlock: '2.5rem' }}>

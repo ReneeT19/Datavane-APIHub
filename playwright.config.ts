@@ -3,13 +3,8 @@ import { defineConfig, devices } from '@playwright/test';
 const PORT = Number(process.env.E2E_PORT ?? 3100);
 const baseURL = `http://127.0.0.1:${PORT}`;
 
-/**
- * End-to-end tests drive the real app against the seeded database.
- * `webServer` starts Next.js itself, so `npm run test:e2e` is self-contained.
- */
 export default defineConfig({
   testDir: './tests/e2e',
-  // The specs create/edit/delete the same rows, so run them one at a time.
   fullyParallel: false,
   workers: 1,
   forbidOnly: Boolean(process.env.CI),

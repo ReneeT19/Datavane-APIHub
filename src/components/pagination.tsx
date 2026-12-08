@@ -8,7 +8,6 @@ interface PaginationProps {
   meta: ListMeta;
 }
 
-/** Server component — links only, no client state. */
 export function Pagination({ params, meta }: PaginationProps) {
   if (meta.total === 0) return null;
 

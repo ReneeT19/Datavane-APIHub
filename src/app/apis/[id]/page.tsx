@@ -1,3 +1,4 @@
+// endpoints render in stored position order
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -27,7 +28,6 @@ export async function generateMetadata({ params }: ApiDetailPageProps): Promise<
   return { title: `${api.name} API`, description: api.description };
 }
 
-/** Renders `/jobs/{jobId}` with the placeholder highlighted. */
 function renderPath(path: string) {
   return path.split(/(\{[^}]+\})/g).map((segment, index) =>
     segment.startsWith('{') ? (
@@ -46,11 +46,8 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
 
   const api = await getApiById(id);
 
-  // unknown ids - 404
   if (!api) notFound();
 
-  // Where "Catalog" goes back to: the exact list the user came from, validated so
-  // the parameter can only ever point inside this application.
   const from = safeInternalPath(rawSearchParams.from);
   const returnTo = from === '/' ? undefined : from;
 
@@ -60,11 +57,6 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
 
   return (
     <article className={styles.page}>
-      {/*
-        Explicit way back. It points at the catalog URL the user actually came from
-        (search, filters, sort and page included) instead of relying on the browser's
-        back arrow, which is not discoverable and can leave the application entirely.
-      */}
       <Link href={from} className={styles.back} data-testid="back-button">
         <span className={styles.backArrow} aria-hidden="true">
           ←

@@ -1,4 +1,5 @@
 'use client';
+// validates with the same zod schema as the api, then posts and refreshes
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -33,9 +34,7 @@ interface ApiFormProps {
   mode: 'create' | 'edit';
   categories: string[];
   initial?: ApiDetail;
-  /** Where to go after a successful save (keeps the catalog return target). */
   successHref?: string;
-  /** Where "Cancel" goes. */
   cancelHref?: string;
 }
 
@@ -50,7 +49,6 @@ const MAX_DESCRIPTION = 280;
 const FORM_ERROR = 'Please fix the highlighted fields and try again.';
 const NO_ERRORS: FieldError[] = [];
 
-/** Request payload for the current form state (row keys are UI-only). */
 function toPayload(values: FormValues) {
   return {
     name: values.name,
@@ -61,26 +59,11 @@ function toPayload(values: FormValues) {
   };
 }
 
-/** Every rule violation in the current form state, from the shared schema. */
 function errorsFor(values: FormValues): FieldError[] {
   const parsed = createApiSchema.safeParse(toPayload(values));
   return parsed.success ? NO_ERRORS : toFieldErrors(parsed.error);
 }
 
-/**
- * Create/edit form.
- *
- * Validation runs twice on purpose:
- *   1. here, with the shared Zod schema, so the user gets instant feedback;
- *   2. again in POST/PATCH, because a client is never trusted.
- * A 422 response's `details[].field` (e.g. "endpoints.0.path") is mapped straight
- * onto the matching input, so server-side and client-side errors look identical.
- *
- * Errors are **derived from the current values on every render** rather than stored
- * once per submit: the messages appear after the first save attempt, then track the
- * form keystroke by keystroke, so a field stops being marked invalid on the very
- * keystroke that fixes it instead of only after the next "Save changes".
- */
 export function ApiForm({ mode, categories, initial, successHref, cancelHref }: ApiFormProps) {
   const router = useRouter();
 
@@ -97,7 +80,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
     })) ?? [newRow()],
   }));
 
-  /** False until the first save attempt: an untouched empty form shows no errors. */
   const [submitted, setSubmitted] = useState(false);
   const [serverErrors, setServerErrors] = useState<FieldError[]>(NO_ERRORS);
   const [serverMessage, setServerMessage] = useState<string | null>(null);
@@ -110,10 +92,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
   const errorFor = (field: string): string | undefined =>
     visibleErrors.find((error) => error.field === field)?.message;
 
-  /**
-   * Any edit invalidates a previous server response (a 409/422 describes the payload
-   * that was sent), while the client-side errors simply recompute on the next render.
-   */
   function clearServerFeedback() {
     setServerErrors((current) => (current.length === 0 ? current : NO_ERRORS));
     setServerMessage((current) => (current === null ? current : null));
@@ -156,8 +134,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
     const payload = toPayload(values);
     const parsed = createApiSchema.safeParse(payload);
 
-    // The inline messages are already on screen: `submitted` is true and the derived
-    // error list describes exactly this payload.
     if (!parsed.success) return;
 
     setIsSubmitting(true);
@@ -378,12 +354,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
       ) : null}
 
       <div className={styles.actions}>
-        {/*
-          The REST contract, shown where it is actually true: this form is a client
-          component, so saving really is this HTTP call. It replaces the old sidebar
-          note that claimed the catalog was "served by" /api/apis, which it is not —
-          reads are server-rendered in-process from src/server/catalog.ts.
-        */}
         <p className={styles.requestHint} data-testid="request-hint">
           {mode === 'create' ? 'Creating sends' : 'Saving sends'}{' '}
           <code>

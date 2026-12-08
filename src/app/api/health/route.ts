@@ -4,10 +4,6 @@ import { prisma } from '@/server/db';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * GET /api/health — liveness plus a real database round-trip.
- * Used by CI/Playwright as the "app is actually ready" signal.
- */
 export async function GET(): Promise<Response> {
   try {
     await prisma.$queryRaw`SELECT 1`;

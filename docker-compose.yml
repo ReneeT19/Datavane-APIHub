@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    image: postgres:19-alpine
     container_name: apihub-postgres
     restart: unless-stopped
     environment:
@@ -8,10 +8,9 @@ services:
       POSTGRES_PASSWORD: postgres
       POSTGRES_DB: apihub
     ports:
-      # 5434 on the Mac/host; 5432 mapped to container
       - '5434:5432'
     volumes:
-      - apihub-postgres-data:/var/lib/postgresql/data #to not be wiped
+      - apihub-postgres-data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U postgres -d apihub']
       interval: 3s

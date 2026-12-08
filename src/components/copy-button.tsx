@@ -1,29 +1,20 @@
 'use client';
+// feedback is tagged with the value, so a new value clears it
 
 import { useEffect, useRef, useState } from 'react';
 import styles from './copy-button.module.scss';
 
 type CopyStatus = 'idle' | 'copied' | 'failed';
 
-/** How long "Copied" stays on the button before it returns to its idle label. */
 const FEEDBACK_MS = 2000;
 
-/**
- * Copies `value` to the clipboard.
- *
- * `navigator.clipboard` needs a secure context (https or localhost) and can still be
- * refused by the browser, so there is a synchronous fallback that works everywhere
- * else. Returning a boolean keeps the caller free of browser-API details.
- */
 async function writeToClipboard(value: string): Promise<boolean> {
   try {
     if (navigator.clipboard?.writeText) {
       await navigator.clipboard.writeText(value);
       return true;
     }
-  } catch {
-    // Fall through to the legacy path: insecure context or a denied permission.
-  }
+  } catch {}
 
   try {
     const field = document.createElement('textarea');
@@ -43,29 +34,18 @@ async function writeToClipboard(value: string): Promise<boolean> {
 }
 
 interface CopyButtonProps {
-  /** The exact text written to the clipboard, e.g. an endpoint path. */
   value: string;
-  /** What is being copied, used in the accessible name: "Copy path /schedules". */
   noun?: string;
   testId?: string;
 }
 
-/**
- * Small "Copy" affordance for a value that users need somewhere else.
- *
- * Accessibility: the accessible name always contains the visible text ("Copy" /
- * "Copied" / "Copy failed"), so voice-control users can still say what they see, and
- * the outcome is announced through a polite live region instead of relying on the
- * colour change alone.
- */
 export function CopyButton({ value, noun = 'path', testId = 'copy-path' }: CopyButtonProps) {
-  const [status, setStatus] = useState<CopyStatus>('idle');
+  const [feedback, setFeedback] = useState<{ value: string; status: CopyStatus }>({
+    value,
+    status: 'idle',
+  });
+  const status: CopyStatus = feedback.value === value ? feedback.status : 'idle';
   const timerRef = useRef<number | null>(null);
-
-  // A new value invalidates the previous feedback.
-  useEffect(() => {
-    setStatus('idle');
-  }, [value]);
 
   useEffect(
     () => () => {
@@ -77,14 +57,18 @@ export function CopyButton({ value, noun = 'path', testId = 'copy-path' }: CopyB
   async function handleCopy() {
     const copied = await writeToClipboard(value);
 
-    setStatus(copied ? 'copied' : 'failed');
+    setFeedback({ value, status: copied ? 'copied' : 'failed' });
 
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
-    timerRef.current = window.setTimeout(() => setStatus('idle'), FEEDBACK_MS);
+    timerRef.current = window.setTimeout(
+      () =>
+        setFeedback((previous) =>
+          previous.value === value ? { ...previous, status: 'idle' } : previous,
+        ),
+      FEEDBACK_MS,
+    );
   }
 
-  // The accessible name always starts with the visible text (WCAG 2.5.3, "Label in
-  // Name"), so voice-control users can say exactly what the button shows.
   const visibleLabel =
     status === 'copied' ? 'Copied' : status === 'failed' ? 'Copy failed' : 'Copy';
   const accessibleLabel =

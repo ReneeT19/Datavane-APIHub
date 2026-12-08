@@ -1,9 +1,4 @@
-/* ------------------------------------------------------------------
-   Design tokens.
-   Every colour, radius and shadow lives here as a CSS custom property,
-   so components (SCSS modules) only ever reference var(--token) and a
-   theme change is a one-block edit.
-------------------------------------------------------------------- */
+// design tokens: components only use var(--token), dark mode is one block
 
 :root {
   color-scheme: light;
@@ -21,7 +16,7 @@
 
   --border: #e3e7f0;
   --border-strong: #c8d0e0;
-  /* Boundary of text inputs/selects: 3:1 against the surface (WCAG 1.4.11). */
+  /* input borders need 3:1 against the surface (WCAG 1.4.11) */
   --border-input: #7f8a9e;
 
   --text: #101423;
@@ -33,17 +28,13 @@
   --accent-contrast: #ffffff;
   --accent-soft: #e9ecff;
 
-  /* Status colours are used for indicators (dots, badges), not body text. */
   --success: #0d9f6e;
   --success-soft: #e6f7f0;
   --danger: #d92d20;
   --danger-strong: #b42318;
   --danger-soft: #fef3f2;
 
-  /*
-   * Method colours are small text on a 12% tint of themselves, so each value is
-   * dark enough to keep >= 4.5:1 on both --surface and its own badge tint.
-   */
+  /* method badges hold 4.5:1 on --surface and on their own tint */
   --method-get: #087a55;
   --method-post: #1d4ed8;
   --method-put: #96450a;
@@ -103,10 +94,6 @@
     --shadow-md: 0 18px 40px -22px rgba(0, 0, 0, 0.8);
   }
 }
-
-/* ------------------------------------------------------------------
-   Reset + base
-------------------------------------------------------------------- */
 
 *,
 *::before,
@@ -192,7 +179,6 @@ samp {
   }
 }
 
-/* Used by the streaming skeleton in app/loading.tsx. */
 @keyframes apihub-pulse {
   0% {
     background-position: 100% 0;

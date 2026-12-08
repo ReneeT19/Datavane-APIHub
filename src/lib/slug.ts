@@ -1,4 +1,4 @@
-/** "Job Execution" → "job-execution". Used to derive readable ids for new APIs. */
+// "Job Execution" -> job-execution
 export function slugify(value: string): string {
   const slug = value
     .normalize('NFKD')

@@ -22,3 +22,6 @@ coverage/
 next-env.d.ts
 *.log
 /docs/
+
+# Prisma 7 generates the client into the repo (npm run db:generate)
+/src/generated/

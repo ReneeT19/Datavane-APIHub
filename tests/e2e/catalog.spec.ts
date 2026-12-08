@@ -1,10 +1,5 @@
 import { expect, test } from '@playwright/test';
 
-/**
- * Catalog behaviour a reviewer would try by hand: cards, server-side search,
- * sorting, category sidebar, filters, pagination, the list view and the detail page.
- * The numbers come from the provided apis.json (21 APIs / 117 endpoints / 6 categories).
- */
 test.describe('API catalog', () => {
   test('lists the catalog as cards with totals', async ({ page }) => {
     await page.goto('/');
@@ -20,7 +15,6 @@ test.describe('API catalog', () => {
   }) => {
     await page.goto('/');
 
-    // Links *to* the endpoints, opened in a new tab so a demo never loses the app.
     const restLink = page.getByTestId('footer-rest-api');
     await expect(restLink).toHaveAttribute('href', '/api/apis');
     await expect(restLink).toHaveAttribute('target', '_blank');
@@ -29,8 +23,6 @@ test.describe('API catalog', () => {
     await expect(healthLink).toHaveAttribute('href', '/api/health');
     await expect(healthLink).toHaveAttribute('target', '_blank');
 
-    // The old, inaccurate "this page's data comes from GET /api/apis" claim is gone:
-    // reads are server-rendered in-process, so the page must not say otherwise.
     await expect(page.getByText(/data comes from/i)).toHaveCount(0);
 
     const footer = page.getByRole('navigation', { name: 'Developer endpoints' });
@@ -47,7 +39,6 @@ test.describe('API catalog', () => {
     await expect(card).toContainText('Run jobs on a schedule or when a trigger fires.');
     await expect(card).toContainText('8 endpoints');
 
-    // No endpoint previews, no method badges and no actions on the card itself.
     await expect(card.locator('code')).toHaveCount(0);
     await expect(card.getByRole('button')).toHaveCount(0);
     await expect(card).not.toContainText('/schedules');
@@ -59,9 +50,7 @@ test.describe('API catalog', () => {
     await page.goto('/?q=scheduler');
 
     const card = page.getByTestId('api-card');
-    // A filtered view carries the catalog URL along as the return target.
     await expect(card).toHaveAttribute('href', /^\/apis\/scheduler\?from=/);
-    // Visible text is the accessible name (WCAG 2.5.3), so no aria-label override.
     await expect(card).toHaveAccessibleName(/Scheduler/);
     await expect(card).toHaveAccessibleName(/8 endpoints/);
     await expect(card.getByRole('link')).toHaveCount(0);
@@ -70,7 +59,6 @@ test.describe('API catalog', () => {
   test('clicking the card body opens the API detail page', async ({ page }) => {
     await page.goto('/?q=scheduler');
 
-    // The description paragraph, not the name: the whole card is the target.
     await page.getByTestId('api-card').locator('p').click();
 
     await expect(page).toHaveURL(/\/apis\/scheduler(\?|$)/);
@@ -108,7 +96,6 @@ test.describe('API catalog', () => {
   });
 
   test('search also matches endpoint paths', async ({ page }) => {
-    // "/datasets" appears only in endpoint paths, never in a name or description.
     await page.goto('/?q=/datasets');
 
     await expect(page.getByTestId('result-count')).toHaveText(/1 API/);
@@ -116,7 +103,6 @@ test.describe('API catalog', () => {
   });
 
   test('search also matches endpoint summaries', async ({ page }) => {
-    // "Stop sharing" only exists as an endpoint summary in the Reports API.
     await page.goto('/?q=Stop%20sharing');
 
     await expect(page.getByTestId('result-count')).toHaveText(/1 API/);
@@ -152,7 +138,6 @@ test.describe('API catalog', () => {
     await page.getByTestId('method-select').selectOption('DELETE');
 
     await expect(page).toHaveURL(/method=DELETE/);
-    // 11 APIs expose at least one DELETE endpoint in the provided data.
     await expect(page.getByTestId('result-count')).toHaveText(/11 APIs/);
     await expect(page.getByTestId('pagination-summary')).toContainText('1–10 of 11');
   });
@@ -236,7 +221,6 @@ test.describe('API catalog', () => {
     const rows = page.getByTestId('endpoint-row');
     await expect(rows).toHaveCount(8);
 
-    // Position, method, path and summary of the first and last operation.
     await expect(rows.first()).toContainText('1');
     await expect(rows.first()).toContainText('GET');
     await expect(rows.first()).toContainText('/schedules');
@@ -249,7 +233,6 @@ test.describe('API catalog', () => {
   test('detail page offers breadcrumb, edit, delete and a JSON link', async ({ page, request }) => {
     await page.goto('/apis/scheduler');
 
-    // An explicit way back, in addition to the breadcrumb: no browser back arrow needed.
     await expect(page.getByTestId('back-button')).toBeVisible();
     await expect(page.getByTestId('back-button')).toHaveAttribute('href', '/');
     await expect(page.getByTestId('back-to-catalog')).toBeVisible();
@@ -259,7 +242,6 @@ test.describe('API catalog', () => {
     const jsonLink = page.getByTestId('view-json');
     await expect(jsonLink).toHaveAttribute('href', '/api/apis/scheduler');
 
-    // The link points at the real REST representation.
     const response = await request.get('/api/apis/scheduler');
     expect(response.status()).toBe(200);
     const body = await response.json();
@@ -274,15 +256,12 @@ test.describe('API catalog', () => {
     const firstRow = page.getByTestId('endpoint-row').first();
     const copyButton = firstRow.getByTestId('copy-path');
 
-    // The accessible name says which path will be copied (WCAG 2.5.3: it also starts
-    // with the visible label, "Copy").
     await expect(copyButton).toHaveAccessibleName('Copy path /schedules');
 
     await copyButton.click();
 
     await expect(copyButton).toContainText('Copied');
     await expect(copyButton).toHaveAttribute('aria-label', 'Copied path /schedules');
-    // The result is announced, not only coloured.
     await expect(page.getByText('/schedules copied to the clipboard.')).toBeAttached();
 
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('/schedules');
@@ -305,7 +284,6 @@ test.describe('API catalog', () => {
 
     await expect(page.getByTestId('api-title')).toHaveText(name);
 
-    // The explicit back button carries the same return target as the breadcrumb.
     const backButton = page.getByTestId('back-button');
     await expect(backButton).toBeVisible();
     const backHref = await backButton.getAttribute('href');
@@ -349,7 +327,6 @@ test.describe('API catalog', () => {
     await page.goto('/apis/scheduler');
 
     await expect(page.getByTestId('endpoint-row')).toHaveCount(8);
-    // Each cell repeats its column name for the stacked layout on narrow screens.
     await expect(
       page.getByTestId('endpoint-row').first().locator('td[data-label="Method"]'),
     ).toHaveCount(1);

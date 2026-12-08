@@ -6,3 +6,6 @@ playwright-report/
 package-lock.json
 apis.json
 prisma/migrations/
+# Prisma 7 generates the client into the repo
+src/generated
+

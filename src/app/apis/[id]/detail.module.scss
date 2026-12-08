@@ -4,8 +4,6 @@
   max-width: 1040px;
 }
 
-/* ------------------------------------------------------------------- Back */
-
 .back {
   display: inline-flex;
   align-items: center;
@@ -34,8 +32,6 @@
 .back:hover .backArrow {
   transform: translateX(-2px);
 }
-
-/* ---------------------------------------------------------------- Breadcrumb */
 
 .breadcrumb {
   margin-bottom: 1rem;
@@ -72,8 +68,6 @@
   color: var(--text);
   font-weight: 600;
 }
-
-/* ------------------------------------------------------------------- Header */
 
 .header {
   @include card;
@@ -211,8 +205,6 @@
   }
 }
 
-/* --------------------------------------------------------------- Endpoints */
-
 .sectionHead {
   display: flex;
   flex-wrap: wrap;
@@ -323,12 +315,6 @@
   font-size: 0.78rem;
 }
 
-/*
- * Narrow screens: the table becomes a stack of definition-like blocks. The thead is
- * visually hidden but stays in the accessibility tree, and each cell repeats its
- * column name via `data-label`, so the information does not depend on column
- * headers being visible.
- */
 @media (max-width: 640px) {
   .table {
     min-width: 0;

@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import { AppFooter } from '@/components/app-footer';
 import { AppHeader } from '@/components/app-header';
-// @ts-ignore Next.js handles global SCSS imports at build time.
 import './globals.scss';
 import styles from './layout.module.scss';
 

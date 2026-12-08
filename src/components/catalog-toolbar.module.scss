@@ -60,7 +60,6 @@
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   }
 
-  /* Hide the vendor "x" so our own clear button is the only one. */
   &::-webkit-search-cancel-button {
     appearance: none;
   }

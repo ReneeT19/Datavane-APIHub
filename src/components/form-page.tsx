@@ -9,7 +9,6 @@ interface FormPageProps {
   children: React.ReactNode;
 }
 
-/** Shared shell for the create and edit pages. */
 export function FormPage({ backHref, backLabel, title, description, children }: FormPageProps) {
   return (
     <div className={styles.page}>

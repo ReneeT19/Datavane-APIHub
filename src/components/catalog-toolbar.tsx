@@ -1,4 +1,5 @@
 'use client';
+// filters live in the url; the input keeps a draft until the url catches up
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -20,27 +21,24 @@ const VISIBILITY_OPTIONS: { value: InternalFilter; label: string }[] = [
   { value: 'true', label: 'Internal' },
 ];
 
-/** Typing waits this long before hitting the server; every other control is immediate. */
 const SEARCH_DEBOUNCE_MS = 300;
 
-/**
- * Controls for the catalog. State lives in the URL (`?q=&method=&sort=&category=`),
- * not in React state — so search/sort/filter results are server-side, shareable and
- * survive a refresh. `router.replace` keeps the back button clean.
- */
 export function CatalogToolbar({ params }: { params: ListParams }) {
   const router = useRouter();
   const pathname = usePathname();
   const [isPending, startTransition] = useTransition();
-  const [query, setQuery] = useState(params.q);
 
-  // Latest params, so a debounced search never resurrects a stale sort/filter.
+  const [draft, setDraft] = useState<{ value: string; forQuery: string }>({
+    value: params.q,
+    forQuery: params.q,
+  });
+  const query = draft.forQuery === params.q ? draft.value : params.q;
+
   const paramsRef = useRef(params);
   const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     paramsRef.current = params;
-    setQuery(params.q);
   }, [params]);
 
   useEffect(
@@ -58,14 +56,14 @@ export function CatalogToolbar({ params }: { params: ListParams }) {
   }
 
   function handleQueryChange(value: string) {
-    setQuery(value);
+    setDraft({ value, forQuery: params.q });
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => navigate({ q: value }), SEARCH_DEBOUNCE_MS);
   }
 
   function clearQuery() {
     if (debounceRef.current) clearTimeout(debounceRef.current);
-    setQuery('');
+    setDraft({ value: '', forQuery: params.q });
     navigate({ q: '' });
   }
 

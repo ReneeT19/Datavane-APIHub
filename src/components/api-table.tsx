@@ -4,10 +4,6 @@ import { apiDetailHref } from '@/lib/links';
 import type { ApiSummary } from '@/lib/types';
 import styles from './api-table.module.scss';
 
-/**
- * Server component: the optional list view. The name and trailing details action
- * link to the same API, and the `from` parameter keeps the current catalog state.
- */
 export function ApiTable({ items, from }: { items: ApiSummary[]; from?: string }) {
   return (
     <div className={styles.wrapper}>

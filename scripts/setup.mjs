@@ -1,17 +1,4 @@
 #!/usr/bin/env node
-/**
- * One-command bootstrap for the interview demo:
- *
- *   npm run setup
- *
- * 1. creates .env from .env.example when missing
- * 2. starts PostgreSQL with Docker Compose and waits for its healthcheck
- * 3. applies migrations and seeds the provided apis.json data
- * 4. creates the separate database used by the integration tests
- *
- * Every step prints what it runs, so it is easy to narrate live.
- * The script is idempotent: running it twice changes nothing.
- */
 import { execSync } from 'node:child_process';
 import { copyFileSync, existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
@@ -33,7 +20,6 @@ function step(title) {
   console.log(`\n\u001b[1m\u001b[34m▸ ${title}\u001b[0m`);
 }
 
-/** Reads .env into process.env without clobbering variables the shell already set. */
 function loadEnvFile() {
   if (!existsSync(envPath)) return;
 
@@ -42,7 +28,6 @@ function loadEnvFile() {
   }
 }
 
-/** Shows host/port/database without leaking credentials into the terminal. */
 function describeUrl(url) {
   const match = /^postgres(?:ql)?:\/\/[^@]*@([^/]+)\/(.+)$/.exec(url);
   return match ? `postgres at ${match[1]}, database "${match[2]}"` : url;

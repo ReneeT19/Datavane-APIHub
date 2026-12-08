@@ -1,29 +1,21 @@
+// url contract: bad values fall back instead of 422, so old links keep working
 import { z } from 'zod';
 import { HTTP_METHODS } from './schemas/api';
 import { DEFAULT_SORT, SORT_KEYS, type SortKey } from './sort';
 
 export const DEFAULT_PAGE_SIZE = 10;
-export const MAX_PAGE_SIZE = 50;
+const MAX_PAGE_SIZE = 50;
 
-export const INTERNAL_FILTERS = ['all', 'true', 'false'] as const;
+const INTERNAL_FILTERS = ['all', 'true', 'false'] as const;
 export type InternalFilter = (typeof INTERNAL_FILTERS)[number];
 
 export const METHOD_FILTERS = ['all', ...HTTP_METHODS] as const;
 export type MethodFilter = (typeof METHOD_FILTERS)[number];
 
-/** Cards are the developer-facing default; the table stays available via `?view=list`. */
 export const VIEWS = ['cards', 'list'] as const;
 export type CatalogView = (typeof VIEWS)[number];
 
-/**
- * Every list URL is described by this schema:
- * `/?q=job&category=Compute&method=GET&view=cards&sort=name-asc&page=2`.
- *
- * Bad values deliberately *fall back* instead of returning 422 (`.catch(...)`): a
- * bookmarked or hand-edited URL should never break the catalog. The REST layer
- * documents this contract.
- */
-export const listQuerySchema = z.object({
+const listQuerySchema = z.object({
   q: z.string().trim().max(100).catch(''),
   category: z.string().trim().max(40).catch(''),
   internal: z.enum(INTERNAL_FILTERS).catch('all'),
@@ -38,7 +30,6 @@ export type ListParams = z.infer<typeof listQuerySchema>;
 
 type RawSearchParams = Record<string, string | string[] | undefined>;
 
-/** Normalises Next.js search params (which may be arrays) before validation. */
 export function parseListParams(searchParams: RawSearchParams): ListParams {
   const flattened: Record<string, string | undefined> = {};
 
@@ -50,7 +41,6 @@ export function parseListParams(searchParams: RawSearchParams): ListParams {
   return listQuerySchema.parse(flattened);
 }
 
-/** `view` is a display preference, so it does not count as an active filter. */
 export function hasActiveFilters(params: ListParams): boolean {
   return (
     params.q !== '' ||
@@ -61,10 +51,6 @@ export function hasActiveFilters(params: ListParams): boolean {
   );
 }
 
-/**
- * Builds a query string for links (pagination, sidebar, view toggle, reset) from the
- * current params plus overrides, omitting values that equal their default.
- */
 export function buildQueryString(
   params: Partial<ListParams>,
   overrides: Partial<ListParams> = {},
@@ -87,7 +73,6 @@ export function buildQueryString(
   return query ? `?${query}` : '';
 }
 
-/** The catalog URL for a given view state, e.g. `/?q=job&sort=name-asc`. */
 export function catalogHref(
   params: Partial<ListParams>,
   overrides: Partial<ListParams> = {},
@@ -95,5 +80,3 @@ export function catalogHref(
   const query = buildQueryString(params, overrides);
   return query ? `/${query}` : '/';
 }
-
-export type { SortKey };

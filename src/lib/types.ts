@@ -1,14 +1,13 @@
+// dtos shared by server components, client components and tests
 import type { HttpMethod } from './schemas/api';
 
-/** Plain DTOs shared by server components, client components and tests. */
-export interface EndpointDto {
+interface EndpointDto {
   id: string;
   method: HttpMethod;
   path: string;
   summary: string;
 }
 
-/** One row on the catalog list: discovery data only, no endpoint payload. */
 export interface ApiSummary {
   id: string;
   name: string;
@@ -52,11 +51,6 @@ export interface CatalogStats {
 export interface CategoryCount {
   category: string;
   count: number;
-}
-
-/** Response envelope: every endpoint returns `{ data }` or `{ error }`. */
-export interface ApiSuccess<T> {
-  data: T;
 }
 
 export interface ApiFailure {

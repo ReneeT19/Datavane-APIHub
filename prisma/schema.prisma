@@ -9,14 +9,19 @@
 // * Deleting an API cascades to its endpoints, so the DELETE endpoint is a single query.
 
 generator client {
-  provider = "prisma-client-js"
+  // Prisma 7: plain TypeScript generated into the repo (no node_modules magic), so the
+  // client can be read, type-checked and bundled like the rest of the application.
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  moduleFormat        = "esm"
+  importFileExtension = "ts"
 }
 
 datasource db {
-  // Swap to "sqlite" and set DATABASE_URL="file:./dev.db" to run this app with zero
+  // Swap to "sqlite" and point DATABASE_URL at a file to run this app with zero
   // infrastructure (see README "Database recommendation"). Everything else stays the same.
+  // The connection URL lives in prisma.config.ts in Prisma 7.
   provider = "postgresql"
-  url      = env("DATABASE_URL")
 }
 
 enum HttpMethod {

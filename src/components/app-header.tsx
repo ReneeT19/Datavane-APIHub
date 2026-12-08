@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import styles from './app-header.module.scss';
 
-/** Server component: the shell is static, so it costs no client JavaScript. */
 export function AppHeader() {
   return (
     <header className={styles.header}>

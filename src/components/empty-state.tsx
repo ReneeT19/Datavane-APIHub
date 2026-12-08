@@ -2,7 +2,6 @@ import Link from 'next/link';
 import styles from './empty-state.module.scss';
 
 interface EmptyStateProps {
-  /** True when a search/filter produced no rows (vs. a page past the end of the list). */
   filtered: boolean;
   resetHref: string;
 }

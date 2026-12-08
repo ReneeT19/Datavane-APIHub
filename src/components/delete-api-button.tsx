@@ -1,4 +1,5 @@
 'use client';
+// native <dialog> confirm, then delete and refresh
 
 import { useRouter } from 'next/navigation';
 import { useId, useRef, useState } from 'react';
@@ -8,19 +9,10 @@ import styles from './delete-api-button.module.scss';
 interface DeleteApiButtonProps {
   apiId: string;
   apiName: string;
-  /** Where to return after a successful delete — keeps the current filters and page. */
   redirectTo?: string;
-  /** `quiet` is used on catalog cards so the action does not compete with discovery. */
   variant?: 'default' | 'quiet';
 }
 
-/**
- * Destructive action with a native <dialog> confirmation:
- * - modal + Esc handling for free, focus stays inside the dialog,
- * - the API is only deleted after an explicit confirm,
- * - the view refreshes through the server (`router.refresh()`), so the card/row
- *   disappears without the client owning the catalog state.
- */
 export function DeleteApiButton({
   apiId,
   apiName,
@@ -70,7 +62,6 @@ export function DeleteApiButton({
         ref={dialogRef}
         className={styles.dialog}
         aria-labelledby={titleId}
-        // A click on the backdrop (the dialog element itself) closes it.
         onClick={(event) => {
           if (event.target === dialogRef.current) dialogRef.current?.close();
         }}

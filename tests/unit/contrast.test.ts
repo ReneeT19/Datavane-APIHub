@@ -2,17 +2,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
-/**
- * WCAG 2.2 AA-oriented guard for the design tokens.
- *
- * The palette lives in one place (`src/app/globals.scss`), so the cheapest way to
- * keep both themes accessible is to check the raw tokens instead of every component:
- *   · body/secondary/inactive text and method badges: >= 4.5:1 (AA normal text)
- *   · input boundaries and status dots: >= 3:1 (AA non-text contrast)
- *
- * Values are also verified against the page background, not just the card surface,
- * because the sidebar and headers sit directly on it.
- */
 type Rgb = [number, number, number];
 
 const css = readFileSync(path.join(process.cwd(), 'src/app/globals.scss'), 'utf8');
@@ -82,7 +71,6 @@ function blend(foreground: Rgb, background: Rgb, alpha: number): Rgb {
   ) as Rgb;
 }
 
-/** Resolves a token (hex or rgba) to an opaque colour over a background. */
 function solid(value: string, background: Rgb): Rgb {
   const hex = hexToRgb(value);
   if (hex) return hex;

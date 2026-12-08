@@ -1,40 +1,28 @@
+// one schema for the form, /api/** and the seed
 import { z } from 'zod';
 
-/**
- * Single source of truth for APIHub's validation rules.
- *
- * The exact same schemas run in three places:
- *   1. the browser form (instant feedback),
- *   2. the REST layer (PATCH/POST bodies — never trust the client),
- *   3. `prisma/seed.ts` (guards the provided apis.json fixture).
- */
 export const HTTP_METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const;
 export type HttpMethod = (typeof HTTP_METHODS)[number];
 
-export const httpMethodSchema = z.enum(HTTP_METHODS);
+const httpMethodSchema = z.enum(HTTP_METHODS);
 
-/** Slug format used for `Api.id` — readable URLs such as /apis/job-execution. */
-export const API_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+const API_ID_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/**
- * Paths may contain placeholders, e.g. /jobs/{jobId}/results, and reserved
- * segments such as /users/@me. Spaces and free-form text are rejected.
- */
 const ENDPOINT_PATH_PATTERN = /^\/[A-Za-z0-9\-._/{}:@]*$/;
 
-export const nameSchema = z
+const nameSchema = z
   .string()
   .trim()
   .min(2, 'Name must be at least 2 characters.')
   .max(80, 'Name must be 80 characters or fewer.');
 
-export const categorySchema = z
+const categorySchema = z
   .string()
   .trim()
   .min(2, 'Category must be at least 2 characters.')
   .max(40, 'Category must be 40 characters or fewer.');
 
-export const descriptionSchema = z
+const descriptionSchema = z
   .string()
   .trim()
   .min(10, 'Description must be at least 10 characters.')
@@ -55,7 +43,6 @@ export const endpointInputSchema = z.object({
     .max(140, 'Summary must be 140 characters or fewer.'),
 });
 
-/** Rejects duplicate METHOD + path pairs inside one API (the DB also enforces it). */
 function findDuplicateEndpoints(endpoints: { method: string; path: string }[]): number[] {
   const seen = new Set<string>();
   const duplicates: number[] = [];
@@ -69,7 +56,7 @@ function findDuplicateEndpoints(endpoints: { method: string; path: string }[]): 
   return duplicates;
 }
 
-export const endpointListSchema = z
+const endpointListSchema = z
   .array(endpointInputSchema)
   .min(1, 'An API needs at least one endpoint.')
   .max(50, 'An API can have at most 50 endpoints.')
@@ -83,7 +70,6 @@ export const endpointListSchema = z
     }
   });
 
-/** Fields required when creating an API (id is derived server-side). */
 export const createApiSchema = z.object({
   name: nameSchema,
   category: categorySchema,
@@ -92,7 +78,6 @@ export const createApiSchema = z.object({
   endpoints: endpointListSchema,
 });
 
-/** PATCH semantics: every field optional, but an empty patch is meaningless. */
 export const updateApiSchema = z
   .object({
     name: nameSchema,
@@ -106,8 +91,7 @@ export const updateApiSchema = z
     message: 'Provide at least one field to update.',
   });
 
-/** Shape of one record in the provided apis.json fixture. */
-export const apiSeedSchema = z.object({
+const apiSeedSchema = z.object({
   id: z.string().min(1).max(80).regex(API_ID_PATTERN, 'id must be a kebab-case slug.'),
   name: nameSchema,
   category: categorySchema,
@@ -126,12 +110,10 @@ export type EndpointInput = z.infer<typeof endpointInputSchema>;
 export type ApiSeed = z.infer<typeof apiSeedSchema>;
 
 export interface FieldError {
-  /** Dot-path of the invalid field, e.g. "endpoints.2.path" or "" for the whole body. */
   field: string;
   message: string;
 }
 
-/** Zod issues → a flat list the form can map onto inputs. */
 export function toFieldErrors(error: z.ZodError): FieldError[] {
   return error.issues.map((issue) => ({
     field: issue.path.join('.'),
@@ -139,7 +121,6 @@ export function toFieldErrors(error: z.ZodError): FieldError[] {
   }));
 }
 
-/** Human-readable summary used as the top-level 422 message. */
 export function toErrorMessage(error: z.ZodError): string {
   return error.issues[0]?.message ?? 'The request body is invalid.';
 }

@@ -16,7 +16,6 @@
   }
 }
 
-/* Card variant: reads as a text action next to "Edit", never as a primary button. */
 .quiet {
   padding: 0.2rem 0.4rem;
   border-color: transparent;
@@ -67,7 +66,6 @@
   }
 }
 
-/* The exact call this dialog makes, so the REST contract is visible at the action. */
 .dialogRequest {
   margin-top: 0.5rem;
 

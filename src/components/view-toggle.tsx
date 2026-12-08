@@ -7,10 +7,6 @@ const VIEW_META: Record<CatalogView, { label: string; glyph: string }> = {
   list: { label: 'List', glyph: '≡' },
 };
 
-/**
- * Server component: the layout choice lives in the URL (`?view=list`), so it
- * survives refreshes and can be shared without any client state.
- */
 export function ViewToggle({ params }: { params: ListParams }) {
   return (
     <div className={styles.toggle} role="group" aria-label="Result layout">

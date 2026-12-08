@@ -10,7 +10,6 @@ export const metadata: Metadata = {
 };
 
 export default async function NewApiPage() {
-  // Existing categories are offered as suggestions so the catalog stays tidy.
   const categories = await listCategories();
 
   return (

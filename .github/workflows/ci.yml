@@ -28,7 +28,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22.12'
           cache: npm
 
       - run: npm ci
@@ -36,7 +36,6 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      # Unit tests need no database at all.
       - run: npm test
 
   integration:
@@ -45,7 +44,7 @@ jobs:
     timeout-minutes: 15
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -62,7 +61,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22.12'
           cache: npm
 
       - run: npm ci
@@ -71,7 +70,6 @@ jobs:
       - name: Create the test database
         run: PGPASSWORD=postgres psql -h localhost -U postgres -c 'CREATE DATABASE apihub_test;'
 
-      # global-setup.ts applies the migrations to apihub_test before the suite runs.
       - run: npm run test:integration
 
   e2e:
@@ -80,7 +78,7 @@ jobs:
     timeout-minutes: 25
     services:
       postgres:
-        image: postgres:16-alpine
+        image: postgres:19-alpine
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
@@ -97,7 +95,7 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: '22.12'
           cache: npm
 
       - run: npm ci
@@ -107,7 +105,6 @@ jobs:
 
       - run: npx playwright install --with-deps chromium
 
-      # playwright.config.ts builds and starts Next.js on port 3100 in CI.
       - run: npm run test:e2e
 
       - name: Upload the Playwright report on failure

@@ -1,3 +1,4 @@
+// browser client for /api/**, unwraps the { data } / { error } envelope
 import type { ApiErrorCode, ApiFailure } from './types';
 
 export type RequestResult<T> =
@@ -25,10 +26,6 @@ function extractError(payload: unknown, status: number): ApiFailure['error'] {
   };
 }
 
-/**
- * Thin `fetch` wrapper used by client components. Keeping it tiny (and shared)
- * means the form and the delete button speak exactly the same error contract.
- */
 export async function requestJson<T>(
   url: string,
   init: RequestInit = {},
@@ -44,7 +41,6 @@ export async function requestJson<T>(
     return { ok: false, status: 0, error: NETWORK_ERROR };
   }
 
-  // 204 No Content (DELETE) has no body to parse.
   if (response.status === 204) {
     return { ok: true, data: undefined as T };
   }

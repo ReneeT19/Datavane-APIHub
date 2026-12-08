@@ -1,17 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '@/server/prisma-client';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { TEST_DATABASE_URL } from './test-db';
 
-/**
- * The seed is a contract like anything else:
- *   · `db:seed` imports what is missing and never overwrites local edits,
- *   · `db:restore` returns the catalog to the original demonstration state,
- *   · both are atomic and idempotent.
- *
- * These tests run the real CLI (`tsx prisma/seed.ts`) against the test database.
- */
-const prisma = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
+const prisma = createPrismaClient(TEST_DATABASE_URL);
 
 function runSeed(...args: string[]): string {
   return execFileSync('npx', ['tsx', 'prisma/seed.ts', ...args], {
@@ -108,8 +100,6 @@ describe('prisma/seed.ts', () => {
   });
 
   it('imports real timestamps instead of staggered synthetic dates', async () => {
-    // The fixture has no dates, so all rows must carry (roughly) the same real import
-    // time. A synthetic "each API was updated an hour apart" spread would show up here.
     const apis = await prisma.api.findMany({
       select: { createdAt: true, updatedAt: true },
     });

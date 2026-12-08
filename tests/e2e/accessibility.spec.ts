@@ -1,14 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
-/**
- * Automated WCAG 2.2 A/AA scan (axe-core) for the three screens that carry the most
- * markup: the catalog, an API detail page and the editor. Both colour schemes are
- * scanned because the tokens are duplicated for dark mode.
- *
- * Manual checks still apply (see README "Accessibility"), but this catches the
- * regressions that are easy to introduce with a token or markup change.
- */
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 async function violations(page: Page): Promise<string[]> {

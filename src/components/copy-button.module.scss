@@ -9,7 +9,6 @@
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  /* 24px minimum hit area (WCAG 2.5.8, Target Size Minimum). */
   min-height: 1.6rem;
   padding: 0.15rem 0.45rem;
   border: 1px solid transparent;
@@ -50,7 +49,6 @@
 }
 
 @media (max-width: 640px) {
-  /* On stacked rows the cell padding is tight; keep the label, drop the glyph. */
   .icon {
     display: none;
   }

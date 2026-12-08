@@ -1,5 +1,6 @@
+// the only module that talks to prisma
 import { randomUUID } from 'node:crypto';
-import { Prisma } from '@prisma/client';
+import { Prisma } from '../generated/prisma/client';
 import type { ListParams } from '@/lib/list-params';
 import type { CreateApiInput, EndpointInput, UpdateApiInput } from '@/lib/schemas/api';
 import { slugify } from '@/lib/slug';
@@ -9,14 +10,6 @@ import { ConflictError, NotFoundError } from './errors';
 import { toPrismaOrderBy } from './order-by';
 import { uniqueConstraintFields } from './prisma-errors';
 
-/**
- * The catalog service: the only place that talks to Prisma.
- *
- * Reads are used twice — by server components (no HTTP hop) and by the REST
- * handlers — so both surfaces share the same queries and the same rules.
- */
-
-/** Endpoints are always read in the author's order (position), never alphabetically. */
 const ENDPOINT_ORDER: Prisma.EndpointOrderByWithRelationInput[] = [
   { position: 'asc' },
   { id: 'asc' },
@@ -75,7 +68,6 @@ function toDetail(row: DetailRow): ApiDetail {
   };
 }
 
-/** The array order is the display order, stored explicitly as `position`. */
 function toEndpointRows(endpoints: EndpointInput[]): Prisma.EndpointCreateWithoutApiInput[] {
   return endpoints.map((endpoint, position) => ({
     method: endpoint.method,
@@ -85,7 +77,6 @@ function toEndpointRows(endpoints: EndpointInput[]): Prisma.EndpointCreateWithou
   }));
 }
 
-/** Search + filters pushed down to SQL. */
 function buildWhere(params: ListParams): Prisma.ApiWhereInput {
   const where: Prisma.ApiWhereInput = {};
 
@@ -115,8 +106,6 @@ function buildWhere(params: ListParams): Prisma.ApiWhereInput {
     where.internal = params.internal === 'true';
   }
 
-  // "Show me everything that exposes a DELETE route", without polluting text search
-  // (a query for "get" would otherwise match nearly every API).
   if (params.method !== 'all') {
     where.endpoints = { some: { method: params.method } };
   }
@@ -124,7 +113,6 @@ function buildWhere(params: ListParams): Prisma.ApiWhereInput {
   return where;
 }
 
-// where meta carries total and totalPages, so the caller can render a paginator without a second query.
 export async function listApis(params: ListParams): Promise<ListResult> {
   const where = buildWhere(params);
 
@@ -155,7 +143,6 @@ export async function getApiById(id: string): Promise<ApiDetail | null> {
   return row ? toDetail(row) : null;
 }
 
-// sidebar numbers for APIs
 export async function listCategories(): Promise<CategoryCount[]> {
   const groups = await prisma.api.groupBy({
     by: ['category'],
@@ -166,7 +153,6 @@ export async function listCategories(): Promise<CategoryCount[]> {
   return groups.map((group) => ({ category: group.category, count: group._count._all }));
 }
 
-// 3 aggregates in one query: total APIs, total endpoints, total categories. The counts are used in the header and sidebar, so we don't want to make three separate queries.
 export async function getCatalogStats(): Promise<CatalogStats> {
   const [apiCount, endpointCount, categories] = await Promise.all([
     prisma.api.count(),
@@ -179,18 +165,10 @@ export async function getCatalogStats(): Promise<CatalogStats> {
 
 const MAX_ID_ATTEMPTS = 3;
 
-/**
- * Creates an API with a readable, collision-safe id.
- *
- * Attempt 1 uses the slug of the name. If that id is already taken — including by a
- * concurrent request that won the race — the insert fails with a unique constraint
- * on `id` and we retry with a short random suffix. There is deliberately no
- * "is this id free?" pre-check: between the check and the insert another request
- * can take the same id.
- */
 export async function createApi(input: CreateApiInput): Promise<ApiDetail> {
   const baseId = slugify(input.name).slice(0, 72);
 
+  // no pre-check: another request can take the id between check and insert
   for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt += 1) {
     const id = attempt === 1 ? baseId : `${baseId}-${randomUUID().slice(0, 8)}`;
 
@@ -212,7 +190,6 @@ export async function createApi(input: CreateApiInput): Promise<ApiDetail> {
       const fields = uniqueConstraintFields(error);
       if (!fields) throw error;
 
-      // The name is the only other uniqueness rule a user can see.
       if (fields.includes('name')) {
         throw new ConflictError(`An API named “${input.name}” already exists.`);
       }
@@ -239,8 +216,6 @@ export async function updateApi(id: string, patch: UpdateApiInput): Promise<ApiD
       where: { id },
       data: {
         ...fields,
-        // Sending endpoints replaces the whole set — the form always sends all of them,
-        // in display order, which is then persisted as `position`.
         ...(endpoints ? { endpoints: { deleteMany: {}, create: toEndpointRows(endpoints) } } : {}),
       },
       select: DETAIL_SELECT,
@@ -260,7 +235,6 @@ export async function updateApi(id: string, patch: UpdateApiInput): Promise<ApiD
 }
 
 export async function deleteApi(id: string): Promise<void> {
-  // deleteMany avoids a P2025 round-trip: the row count tells us if it existed.
   const { count } = await prisma.api.deleteMany({ where: { id } });
   if (count === 0) {
     throw new NotFoundError(`No API with id “${id}”.`);

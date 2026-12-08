@@ -1,37 +1,17 @@
-/**
- * Seeds PostgreSQL from the provided `apis.json` fixture.
- *
- * Two modes, deliberately different:
- *
- *   npm run db:seed      (default, "import")
- *     Inserts fixture records that are missing. Records that already exist are left
- *     exactly as they are, so local edits and demo additions survive a re-seed.
- *
- *   npm run db:restore   ("--restore")
- *     Explicitly returns the database to the original demonstration state: every
- *     fixture record is reset to its apis.json values (including endpoints and their
- *     order) and APIs that are not part of the fixture are removed.
- *     `npm run db:reset` recreates the schema and then runs this.
- *
- * Both modes run inside a single transaction, so a failure part-way through leaves
- * the database untouched instead of half-imported.
- *
- * Timestamps are NOT invented: the fixture has no dates, so seeded rows carry the
- * real import time from the database. Editing an API is what makes the
- * "Recently updated" sort meaningful.
- */
+// db:seed imports missing fixture rows, db:restore resets them, both in one transaction
+import 'dotenv/config';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma } from '../src/generated/prisma/client';
 import { apiFixtureSchema, type ApiSeed } from '../src/lib/schemas/api';
+import { createPrismaClient } from '../src/server/prisma-client';
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 type Mode = 'import' | 'restore';
 
 const MODE: Mode = process.argv.includes('--restore') ? 'restore' : 'import';
 
-/** Endpoints are stored with an explicit position so the author's order survives. */
 function endpointRows(endpoints: ApiSeed['endpoints']) {
   return endpoints.map((endpoint, position) => ({
     method: endpoint.method,
@@ -45,7 +25,6 @@ function readFixture(): ApiSeed[] {
   const fixturePath = path.join(process.cwd(), 'apis.json');
   const raw = readFileSync(fixturePath, 'utf8');
 
-  // Parse through Zod so a malformed hand edit fails loudly at seed time.
   const records = apiFixtureSchema.parse(JSON.parse(raw) as unknown);
 
   const duplicateIds = records
@@ -58,7 +37,6 @@ function readFixture(): ApiSeed[] {
   return records;
 }
 
-/** Import mode: create what is missing, never overwrite what exists. */
 async function importMissing(records: ApiSeed[]) {
   return prisma.$transaction(
     async (tx) => {
@@ -76,9 +54,6 @@ async function importMissing(records: ApiSeed[]) {
           continue;
         }
 
-        // A different API (usually a renamed fixture row) already owns this name.
-        // Creating the record would violate the unique name constraint, so skip it
-        // and report instead of failing the whole import.
         if (existingNames.has(record.name)) {
           skipped.push(`${record.name} (name already used by another API)`);
           continue;
@@ -105,15 +80,12 @@ async function importMissing(records: ApiSeed[]) {
   );
 }
 
-/** Restore mode: fixture values win, everything else is removed. */
 async function restoreFixture(records: ApiSeed[]) {
   const fixtureIds = records.map((record) => record.id);
 
   try {
     return await prisma.$transaction(
       async (tx) => {
-        // Remove first so a non-fixture API that squats on a fixture name (for
-        // example after a rename during a demo) cannot block the restore.
         const removed = await tx.api.deleteMany({ where: { id: { notIn: fixtureIds } } });
 
         for (const record of records) {

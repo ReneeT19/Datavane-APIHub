@@ -1,11 +1,5 @@
 @use 'mixins' as *;
 
-/*
- * Discovery card, styled after an enterprise API directory: a thin border, one
- * strong line of type (the API name), a muted description, and a quiet metadata
- * row. The entire card is the link, so the hover/focus treatment applies to the
- * whole surface rather than to a nested anchor.
- */
 .card {
   @include card;
   @include focus-ring;
@@ -106,7 +100,6 @@
   font-size: 0.76rem;
   font-weight: 600;
 
-  /* Purely decorative: pseudo-element content is not part of the accessible name. */
   &::after {
     content: '→';
     transition: transform 150ms ease;

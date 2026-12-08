@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { createPrismaClient } from '@/server/prisma-client';
 import { NextRequest } from 'next/server';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { GET as listApisRoute, POST as createApiRoute } from '@/app/api/apis/route';
@@ -10,13 +10,7 @@ import {
 import { GET as listCategoriesRoute } from '@/app/api/categories/route';
 import { TEST_DATABASE_URL } from './test-db';
 
-/**
- * Integration tests exercise the real REST handlers against real PostgreSQL:
- * Zod validation, SQL search/filter/sort/pagination, the Prisma relations, the
- * endpoint ordering and the FK cascade all run for real. They are the contract the
- * frontend relies on.
- */
-const prisma = new PrismaClient({ datasourceUrl: TEST_DATABASE_URL });
+const prisma = createPrismaClient(TEST_DATABASE_URL);
 
 interface ListBody {
   data: {
@@ -84,7 +78,6 @@ async function listApis(query = '') {
 }
 
 beforeEach(async () => {
-  // Child rows first, then parents: deterministic even without cascade timing.
   await prisma.endpoint.deleteMany();
   await prisma.api.deleteMany();
 });
@@ -115,7 +108,6 @@ describe('POST /api/apis', () => {
   });
 
   it('adds a random suffix when the readable id is already taken', async () => {
-    // Both names slugify to "payments-api"; only the id collides, not the name.
     const first = await createApi({ ...jobExecution, name: 'Payments API' });
     const second = await createApi({ ...jobExecution, name: 'Payments-Api' });
 
@@ -228,8 +220,6 @@ describe('GET /api/apis', () => {
   it('returns lightweight summaries without endpoint payloads', async () => {
     const { body } = await listApis();
 
-    // The cards need the count, not the endpoints: the list response must not carry
-    // endpoint data at all (that is what the detail endpoint is for).
     expect(Object.keys(body.data.items[0] ?? {}).sort()).toEqual([
       'category',
       'description',

@@ -3,8 +3,9 @@
 A browsable catalog of the 21 Datavane APIs shipped in `apis.json`. It lists, searches, sorts,
 creates, edits and deletes APIs, and opens any API to show its endpoints and details.
 
-Built with **Next.js (App Router) + React + TypeScript**, **SCSS Modules + CSS custom properties**,
-**PostgreSQL + Prisma**, **Zod**, **Vitest + Playwright** and **GitHub Actions**.
+Built with **Next.js 16 (App Router, Turbopack) + React 19 + TypeScript 6**, **SCSS Modules + CSS
+custom properties**, **PostgreSQL 19 + Prisma 7**, **Zod 4**, **Vitest 5 + Playwright** and
+**GitHub Actions**.
 
 ![APIHub catalog](docs/catalog.png)
 
@@ -32,18 +33,18 @@ npm run db:seed
 npm run dev
 ```
 
-Requirements: Node 20.9+, Docker (or any reachable PostgreSQL 14+).
+Requirements: Node 22.12+ (Vitest 5 and Prisma 7 need it), Docker (or any reachable PostgreSQL 16+).
 
 ---
 
 ## 2. Database recommendation
 
-**Use PostgreSQL 16, run by Docker Compose, exactly as implemented.** It is in the requested stack,
+**Use PostgreSQL 19, run by Docker Compose, exactly as implemented.** It is in the requested stack,
 and for this app it is the option with the best ratio of realism to risk:
 
 | Option                             | Demo risk                                                                                              | What it demonstrates                                                                                                                                                          | Verdict                                                                                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| **PostgreSQL 16 (Docker Compose)** | Low — one `docker compose up -d --wait`; the container is disposable and the healthcheck gates the app | Migrations, enum + FK cascade, `ILIKE` search, filtering on a relation (`endpoints.some`), `ORDER BY` on a relation count, `GROUP BY` categories, a real CI service container | **Chosen.** Nothing here is hand-waved; a panel can run the same SQL.                                                             |
+| **PostgreSQL 19 (Docker Compose)** | Low — one `docker compose up -d --wait`; the container is disposable and the healthcheck gates the app | Migrations, enum + FK cascade, `ILIKE` search, filtering on a relation (`endpoints.some`), `ORDER BY` on a relation count, `GROUP BY` categories, a real CI service container | **Chosen.** Nothing here is hand-waved; a panel can run the same SQL.                                                             |
 | SQLite (`file:./dev.db`)           | Lowest — no Docker, no ports, DB file is a single artefact                                             | Same Prisma API; portable                                                                                                                                                     | Good fallback if Docker is unavailable on the presentation machine. Switch is a 3-line change (§2.1).                             |
 | In-memory / `apis.json` on disk    | Lowest, but wipes on restart                                                                           | Nothing about persistence or SQL                                                                                                                                              | Useful only for a throwaway prototype; would weaken a full-stack interview.                                                       |
 | MongoDB / document store           | Medium — second engine to justify                                                                      | Flexible endpoint arrays                                                                                                                                                      | No advantage: the data is relational (API → endpoints) and the requirements are search/sort/filter/paginate, which SQL does well. |
@@ -60,13 +61,17 @@ reversible in one line.
 ### 2.1 Switching to SQLite (fallback, no Docker)
 
 ```bash
-# prisma/schema.prisma → datasource db { provider = "sqlite" } and DATABASE_URL="file:./dev.db"
+# prisma/schema.prisma → datasource db { provider = "sqlite" }
+# .env                → DATABASE_URL="file:./dev.db"
+# src/server/prisma-client.ts → swap @prisma/adapter-pg for @prisma/adapter-better-sqlite3
 # src/server/catalog.ts → drop `mode: 'insensitive'` (SQLite LIKE is case-insensitive for ASCII)
 rm -rf prisma/migrations && npx prisma migrate dev --name init && npm run db:seed
 ```
 
 Everything else (REST layer, Zod, UI, unit and E2E tests) is unchanged. That is the main argument
 for Prisma here: the database choice stays a configuration detail until real scale demands otherwise.
+Since Prisma 7 the engine is reached through a driver adapter, so the fallback is one adapter swap in
+`src/server/prisma-client.ts` — the single place that constructs the client.
 
 ---
 
@@ -114,7 +119,7 @@ makes the "Recently updated" sort meaningful — no synthetic "this one changed 
 | Frontend: React + TS   | App Router pages, `strict` TypeScript, `noUncheckedIndexedAccess`                                                                                                                    |
 | Backend: Node REST API | Route handlers under `src/app/api/**`; the browser calls them for every mutation                                                                                                     |
 | Data from `apis.json`  | `prisma/seed.ts` reads and Zod-validates the fixture, then imports it (transactionally)                                                                                              |
-| Tests                  | 111 unit, 29 integration (real Postgres, incl. the seed contract), 34 Playwright E2E (incl. an axe WCAG scan)                                                                        |
+| Tests                  | 114 unit, 29 integration (real Postgres, incl. the seed contract), 37 Playwright E2E (incl. an axe WCAG scan)                                                                        |
 | GitHub Actions         | `.github/workflows/ci.yml` — lint/format/typecheck/unit, integration, E2E                                                                                                            |
 
 ---
@@ -366,7 +371,7 @@ name, its catalog, and this project's blue design tokens rather than anyone else
 
 | Layer                             | Command                    | Count | What it protects                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------------------------- | -------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit (`tests/unit`)               | `npm test`                 | 111   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Unit (`tests/unit`)               | `npm test`                 | 114   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Integration (`tests/integration`) | `npm run test:integration` | 29    | The real REST handlers against real PostgreSQL: 201/409/422/404/204 paths, search across four fields, category/visibility/method filters, pagination, relation-count sorting, **summary payloads without endpoint data**, endpoint ordering, id-collision retry, FK cascade — plus the **seed contract** (import preserves edits, `--restore` resets, atomic, no synthetic timestamps).                                                                                                                                                                                                                                                                                                                                                                |
 | E2E (`tests/e2e`)                 | `npm run test:e2e`         | 37    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb and back-button **return-state restoration**, **copy an endpoint path to the clipboard**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, **live inline error clearing while typing**, a **one-shot dismissible delete notice**, the **REST call shown by the editor, the delete dialog and the footer**, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
 
@@ -412,8 +417,8 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
 
 1. **quality** — `npm ci`, `prisma generate`, Prettier check, ESLint (`--max-warnings 0`),
    `tsc --noEmit`, unit tests.
-2. **integration** — Postgres 16 service container, creates `apihub_test`, runs the integration suite.
-3. **e2e** — Postgres 16 service container, `migrate deploy` + `db:seed`, installs Chromium, builds and
+2. **integration** — Postgres 19 service container, creates `apihub_test`, runs the integration suite.
+3. **e2e** — Postgres 19 service container, `migrate deploy` + `db:seed`, installs Chromium, builds and
    starts Next.js on port 3100, runs Playwright (including the axe scan) and uploads the report on
    failure.
 
@@ -483,8 +488,11 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
     would add noise without protecting anything.
 21. **Docker publishes PostgreSQL on host port `5434`, not `5432`.** This machine already runs a native
     PostgreSQL on 5432, and Docker's port mapping is shadowed by it.
-22. **`package.json#prisma.seed` registers the seed for `prisma migrate reset`.** It is deprecated in
-    Prisma 7 in favour of `prisma.config.ts`. Acceptable on Prisma 6; noted as a follow-up.
+22. **`prisma.config.ts` registers the seed and the datasource URL.** Prisma 7 dropped the
+    `package.json#prisma.seed` field, no longer reads `DATABASE_URL` from the schema at CLI time, and
+    no longer loads `.env` by itself — hence the explicit `dotenv/config` there and in `prisma/seed.ts`.
+    Prisma 7 is also ESM-only and generates the client into `src/generated/prisma` instead of
+    `node_modules`, so generation is wired into `setup` and `postinstall`.
 23. **Theme follows the OS** (`prefers-color-scheme`) with no manual toggle. Trade-off: no in-app
     switch, but zero theme state to hydrate and both palettes are one token block.
 24. **No i18n, no analytics, no feature flags.** Out of scope for a 20-minute demo.
@@ -525,10 +533,12 @@ stay on the server rather than in the browser — the trade-offs are recorded ab
 
 ### About AI assistance
 
-AI tooling was used to scaffold this project. Everything is deliberately small and commented in the same
-voice: `prisma/seed.ts`, `src/server/catalog.ts`, `src/lib/schemas/api.ts`, `src/lib/list-params.ts`,
-`src/lib/links.ts` and `tests/integration/seed.test.ts` are the files to read closely — they contain
-every decision I would be asked to defend, and the tests prove the behaviour those comments describe.
+AI tooling was used to scaffold this project. The code is small and commented sparingly — a one-line
+note per module where the intent is not obvious, plus a handful of inline notes on the parts that bite
+(the id retry, the `?notice=` cleanup). The reasoning behind the design lives in this README (§5, §13)
+rather than in the source: `src/server/catalog.ts`, `src/lib/schemas/api.ts`, `src/lib/list-params.ts`,
+`src/lib/links.ts` and `prisma/seed.ts` are still the files to read closely, and
+`tests/integration/seed.test.ts` proves the seed behaviour.
 
 ---
 
@@ -538,7 +548,7 @@ every decision I would be asked to defend, and the tests prove the behaviour tho
 | --------------------------------------------- | ------------------------------------------------------------------ |
 | `npm run setup`                               | env file → Postgres → migrate → import → test database             |
 | `npm run dev` / `build` / `start`             | Next.js dev / production build / serve                             |
-| `npm run lint` / `typecheck` / `format:check` | ESLint (`--max-warnings 0`), `tsc --noEmit`, Prettier              |
+| `npm run lint` / `typecheck` / `format:check` | ESLint flat config (`--max-warnings 0`), `tsc --noEmit`, Prettier  |
 | `npm test`                                    | Unit tests (no database)                                           |
 | `npm run test:integration`                    | REST + Prisma + seed contract against `apihub_test`                |
 | `npm run test:e2e`                            | Playwright against a self-started Next.js on port 3100 (incl. axe) |
@@ -547,6 +557,7 @@ every decision I would be asked to defend, and the tests prove the behaviour tho
 | `npm run db:restore`                          | Restore the original demonstration state                           |
 | `npm run db:reset`                            | Recreate the schema and restore                                    |
 | `npm run db:migrate` / `db:deploy`            | Prisma migrate (dev) / deploy                                      |
+| `npm run db:generate`                         | Regenerate the Prisma client into `src/generated/prisma`           |
 | `npm run db:studio`                           | Prisma Studio                                                      |
 
 ---
@@ -580,9 +591,16 @@ minute, and the read-only MCP adapter described in §13.1.
 `docs/APIHub-Presentation.pptx` is the interview deck (7 slides, every element editable). The session is
 demo-first: the deck is a six-minute briefing — what the app is, the stack, the architecture, six
 implementation highlights, where it goes next — and then the running app and the code carry the rest.
-`docs/SPEAKER-NOTES.md` is the separate briefing for it: timings, slide cues, the live demo path, the code
-walk, the questions I expect and the risks. Short cues for each slide are also in the PowerPoint notes
-pane. The earlier long cut is kept as `docs/APIHub-Presentation-long.pptx` (17 slides, superseded).
+`docs/SPEAKER-NOTES.md` is the separate briefing: timings, slide cues, the live demo path, the code walk,
+the questions I expect and the risks.
+
+The same deck is also rendered to `docs/APIHub-Presentation.pdf` and `docs/APIHub-Presentation.html`
+(`scripts/pptx-to-html.py` + headless Chrome), so it can be presented even if a viewer refuses the
+`.pptx`. The `.pptx` is intentionally built from a conservative feature set — rectangles, rounded
+rectangles, triangles, connectors, text boxes and pictures only, with no tables, no notes masters and no
+custom bullet or arrowhead markup — because those are the constructs every importer (PowerPoint, Keynote,
+Google Slides, Quick Look) agrees on. `scripts/pptx-to-key.applescript` converts it to a native `.key`
+document; that has to run in Keynote, which is the only thing that can write the format.
 
 `docs/PRESENTATION.md` contains a 15–20 minute walkthrough script, the questions I expect from the panel
 with answers, and three small changes that are easy to make live.

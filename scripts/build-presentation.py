@@ -1,14 +1,7 @@
 #!/usr/bin/env python3
-"""
-Builds docs/APIHub-Presentation.pptx — the interview deck for the APIHub project.
+"""Builds docs/APIHub-Presentation.pptx (python-pptx; needs .pptx-venv)."""
 
-Every element is a native PowerPoint object (text box, shape or table), so the
-file stays editable in PowerPoint, Keynote and Google Slides.
-
-    python3 -m venv .pptx-venv && .pptx-venv/bin/pip install python-pptx
-    .pptx-venv/bin/python scripts/build-presentation.py
-"""
-
+import zipfile
 from pathlib import Path
 
 from pptx import Presentation
@@ -131,6 +124,9 @@ def text(slide, x, y, w, h, paragraphs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.T
         if spec.get("space_after") is not None:
             p.space_after = Pt(spec["space_after"])
         runs = spec.get("runs") or [spec]
+        if spec.get("bullet"):
+            runs = [{"t": spec["bullet"] + "  ", "size": runs[0].get("size", 13),
+                     "color": spec.get("bullet_color", ACCENT)}] + list(runs)
         first = True
         for part in runs:
             run = p.add_run()
@@ -142,43 +138,35 @@ def text(slide, x, y, w, h, paragraphs, align=PP_ALIGN.LEFT, anchor=MSO_ANCHOR.T
             font.italic = part.get("italic", False)
             font.color.rgb = part.get("color", INK)
             first = False
-        size = runs[0].get("size", 13)
-        if spec.get("bullet"):
-            _bullet(p, spec["bullet"], size, spec.get("bullet_color", ACCENT))
-        elif spec.get("hang"):
-            # continuation paragraph: aligned with the bullet text, no marker
-            pPr = p._p.get_or_add_pPr()
-            pPr.set("marL", str(int(Inches(0.23))))
-            pPr.set("indent", "0")
-            pPr.append(pPr.makeelement(qn("a:buNone"), {}))
+        if spec.get("bullet") or spec.get("hang"):
+            _hanging(p, indent=0 if spec.get("hang") else -0.23)
     return box
 
 
-def _bullet(p, char, size, color):
+def _hanging(p, indent=-0.23, marl=0.23):
+    """Hanging indent with no inherited bullet marker (the glyph is a text run)."""
     pPr = p._p.get_or_add_pPr()
-    pPr.set("marL", str(int(Inches(0.23))))
-    pPr.set("indent", str(int(-Inches(0.23))))
-    for tag in ("a:buNone", "a:buChar", "a:buAutoNum", "a:buClr", "a:buFont"):
-        for el in pPr.findall(qn(tag)):
-            pPr.remove(el)
-    bu_clr = pPr.makeelement(qn("a:buClr"), {})
-    srgb = bu_clr.makeelement(qn("a:srgbClr"), {"val": "%02X%02X%02X" % (color[0], color[1], color[2])})
-    bu_clr.append(srgb)
-    bu_font = pPr.makeelement(qn("a:buFont"), {"typeface": "Arial"})
-    bu_char = pPr.makeelement(qn("a:buChar"), {"char": char})
-    for el in (bu_clr, bu_font, bu_char):
-        pPr.append(el)
+    pPr.set("marL", str(int(Inches(marl))))
+    pPr.set("indent", str(int(Inches(indent))))
+    pPr.append(pPr.makeelement(qn("a:buNone"), {}))
 
 
 def arrow(slide, x1, y1, x2, y2, color=BORDER_STRONG, width=1.5, dash=False):
+    """A straight line plus a small triangle, instead of a line-end arrowhead."""
+    import math
+
     conn = slide.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, I(x1), I(y1), I(x2), I(y2))
     conn.line.color.rgb = color
     conn.line.width = Pt(width)
-    ln = conn.line._get_or_add_ln()
-    if dash:
-        ln.append(ln.makeelement(qn("a:prstDash"), {"val": "sysDash"}))
-    tail = ln.makeelement(qn("a:tailEnd"), {"type": "triangle", "w": "med", "len": "med"})
-    ln.append(tail)
+    size = 0.13
+    angle = math.degrees(math.atan2(y2 - y1, x2 - x1))
+    tip = slide.shapes.add_shape(MSO_SHAPE.ISOSCELES_TRIANGLE,
+                                 I(x2 - size / 2), I(y2 - size / 2), I(size), I(size))
+    tip.rotation = angle + 90
+    tip.fill.solid()
+    tip.fill.fore_color.rgb = color
+    tip.line.fill.background()
+    tip.shadow.inherit = False
     return conn
 
 
@@ -217,57 +205,36 @@ def card(slide, x, y, w, h, fill=CARD, line=BORDER, radius=0.03):
 def table(slide, x, y, col_widths, rows, row_h=0.38, header_h=0.36,
           size=11, header_size=9.5, mono_cols=(), bold_first_col=False,
           header_fill=INK, aligns=None):
-    """A borderless table: header band in ink, alternating light body rows."""
-    n_rows, n_cols = len(rows), len(col_widths)
-    shape = slide.shapes.add_table(n_rows, n_cols, I(x), I(y),
-                                   I(sum(col_widths)), I(header_h + row_h * (n_rows - 1)))
-    tbl = shape.table
-    _plain_table(shape)
-    for c, width in enumerate(col_widths):
-        tbl.columns[c].width = I(width)
-    tbl.rows[0].height = I(header_h)
-    for r in range(1, n_rows):
-        tbl.rows[r].height = I(row_h)
+    """A table drawn from plain rectangles and text boxes.
+
+    Real <a:tbl> elements are supported by PowerPoint but pull in a table-style
+    reference that some importers reject, so this is deliberately just shapes:
+    it looks identical, stays fully editable, and every cell is a normal text box.
+    """
+    total_w = sum(col_widths)
+    total_h = header_h + row_h * (len(rows) - 1)
+    rect(slide, x, y, total_w, header_h, fill=header_fill)
+    for r in range(1, len(rows)):
+        rect(slide, x, y + header_h + (r - 1) * row_h, total_w, row_h,
+             fill=WHITE if r % 2 else CARD)
+    rect(slide, x, y + total_h - 0.012, total_w, 0.012, fill=BORDER)
     for r, row in enumerate(rows):
+        top = y if r == 0 else y + header_h + (r - 1) * row_h
+        height = header_h if r == 0 else row_h
+        left = x
         for c, value in enumerate(row):
-            cell = tbl.cell(r, c)
-            cell.margin_left = I(0.12)
-            cell.margin_right = I(0.08)
-            cell.margin_top = I(0.03)
-            cell.margin_bottom = I(0.03)
-            cell.vertical_anchor = MSO_ANCHOR.MIDDLE
-            cell.fill.solid()
-            if r == 0:
-                cell.fill.fore_color.rgb = header_fill
-            else:
-                cell.fill.fore_color.rgb = WHITE if r % 2 else CARD
-            tf = cell.text_frame
-            tf.word_wrap = True
-            p = tf.paragraphs[0]
-            if aligns and aligns[c]:
-                p.alignment = aligns[c]
-            run = p.add_run()
-            run.text = value
-            font = run.font
-            font.name = MONO if (r > 0 and c in mono_cols) else SANS
-            font.size = Pt(header_size if r == 0 else size)
-            font.bold = r == 0 or (bold_first_col and c == 0)
-            font.color.rgb = WHITE if r == 0 else (INK if (r == 0 or c == 0) else MUTED)
-            if r > 0 and bold_first_col and c == 0:
-                font.color.rgb = INK
-    return shape
-
-
-def _plain_table(shape):
-    tbl = shape._element.graphic.graphicData.tbl
-    tblPr = tbl.tblPr
-    tblPr.set("firstRow", "1")
-    tblPr.set("bandRow", "0")
-    for el in tblPr.findall(qn("a:tableStyleId")):
-        tblPr.remove(el)
-    style = tblPr.makeelement(qn("a:tableStyleId"), {})
-    style.text = "{2D5ABB26-0587-4C30-8999-92F81FD0307C}"   # "No Style, No Grid"
-    tblPr.append(style)
+            spec = {
+                "t": value,
+                "size": header_size if r == 0 else size,
+                "bold": r == 0 or (bold_first_col and c == 0),
+                "font": MONO if (r > 0 and c in mono_cols) else SANS,
+                "color": WHITE if r == 0 else (INK if c == 0 else MUTED),
+            }
+            if aligns and c < len(aligns) and aligns[c] is not None:
+                spec["align"] = aligns[c]
+            text(slide, left + 0.12, top + 0.04, col_widths[c] - 0.22, height - 0.08,
+                 [spec], anchor=MSO_ANCHOR.MIDDLE)
+            left += col_widths[c]
 
 
 def metric(slide, x, y, w, h, value, label, note=None):
@@ -301,7 +268,7 @@ def picture(slide, path, x, y, max_w, max_h, border=True):
 # ================================================================ 1 · title
 s = new_slide(DARK)
 rect(s, 0, 0, 13.333, 7.5, fill=DARK)
-glow = rect(s, 8.6, 3.6, 6.4, 6.4, fill=RGBColor(0x14, 0x1B, 0x30), radius=0.5)
+glow = rect(s, 9.15, 3.5, 4.18, 4.0, fill=RGBColor(0x14, 0x1B, 0x30), radius=0.5)
 glow.line.fill.background()
 rect(s, M, 1.05, 0.06, 1.5, fill=ACCENT)
 text(s, M + 0.32, 1.0, 9.0, 0.4,
@@ -313,19 +280,23 @@ text(s, M + 0.32, 2.42, 9.6, 0.9,
            "the next 20 minutes are a live demo of it and of the code behind it.",
        "size": 15.5, "color": ON_DARK_MUTED, "line_spacing": 1.25}])
 
-chips = ["Next.js 15 · React 19 · TypeScript",
-         "PostgreSQL 16 · Prisma 6 · Zod",
-         "Vitest · Playwright · GitHub Actions"]
-chip_x = M + 0.32
+chips = ["Next.js 16 · React 19 · TypeScript 6",
+         "PostgreSQL 19 · Prisma 7 · Zod 4",
+         "Vitest 5 · Playwright · GitHub Actions"]
+# Pills sized from the real font metrics, wrapping to a second row if they do not fit.
+chip_limit = 13.333 - M - 0.32
+chip_x, chip_y = M + 0.32, 3.62
 for chip in chips:
-    w = 0.105 * len(chip) + 0.42
-    rect(s, chip_x, 3.62, w, 0.42, fill=None, line=RGBColor(0x33, 0x40, 0x5C), radius=0.5)
-    text(s, chip_x, 3.7, w, 0.3, [{"t": chip, "size": 10, "color": ON_DARK,
-                                   "align": PP_ALIGN.CENTER}])
+    w = measure(chip, 10) + 0.44
+    if chip_x + w > chip_limit:
+        chip_x, chip_y = M + 0.32, chip_y + 0.54
+    rect(s, chip_x, chip_y, w, 0.42, fill=None, line=RGBColor(0x33, 0x40, 0x5C), radius=0.5)
+    text(s, chip_x, chip_y + 0.08, w, 0.3, [{"t": chip, "size": 10, "color": ON_DARK,
+                                            "align": PP_ALIGN.CENTER}])
     chip_x += w + 0.16
 
-rect(s, M + 0.32, 4.62, 6.2, 0.012, fill=RGBColor(0x28, 0x33, 0x4C))
-text(s, M + 0.32, 4.85, 6.0, 0.9,
+rect(s, M + 0.32, 4.78, 6.2, 0.012, fill=RGBColor(0x28, 0x33, 0x4C))
+text(s, M + 0.32, 5.0, 6.0, 0.9,
      [{"t": "Renee Thomsen", "size": 14, "bold": True, "color": WHITE},
       {"t": "Full-stack engineer · December 2026", "size": 11, "color": ON_DARK_MUTED,
        "space_before": 4}])
@@ -341,7 +312,7 @@ header(s, "What it is", "A catalog for the 21 Datavane APIs",
 metrics = [("21", "APIs", "Every record in apis.json"),
            ("117", "endpoints", "59 GET · 36 POST · 13 DELETE · 5 PATCH · 4 PUT"),
            ("6", "categories", "Analytics, Data, Identity, Compute, Platform, Messaging"),
-           ("174", "tests", "Unit, integration and browser, green in CI")]
+           ("180", "tests", "114 unit · 29 integration · 37 browser, green in CI")]
 mw, gap = 2.75, 0.28
 for i, (value, label, note) in enumerate(metrics):
     metric(s, M + i * (mw + gap), 2.06, mw, 1.56, value, label, note)
@@ -390,22 +361,22 @@ s = new_slide()
 header(s, "Tech stack", "Six choices, one reason each",
        "The required stack, with the boring option chosen deliberately at every layer.")
 rows = [["Layer", "Choice", "Why it earns its place"],
-        ["UI", "Next.js 15 App Router · React 19 · TypeScript strict",
+        ["UI", "Next.js 16 App Router · Turbopack · React 19 · TypeScript 6",
          "Reads render on the server: HTML in the first response, no browser fetch"],
         ["Styling", "SCSS Modules over CSS custom-property tokens",
          "One token block; dark mode costs no client state"],
         ["API", "Route handlers under /api (Node runtime)",
          "Plain REST — the UI is just the first consumer"],
-        ["Validation", "Zod",
+        ["Validation", "Zod 4",
          "One schema for the form, the REST layer and the seed fixture"],
-        ["Data", "PostgreSQL 16 (Docker) · Prisma 6",
+        ["Data", "PostgreSQL 19 (Docker) · Prisma 7",
          "SQL search, relation sorting and _count; migrations as files"],
-        ["Tests & CI", "Vitest · Playwright · axe-core · GitHub Actions",
-         "111 unit · 29 integration · 34 E2E; three parallel CI jobs"]]
+        ["Tests & CI", "Vitest 5 · Playwright · axe-core · GitHub Actions",
+         "114 unit · 29 integration · 37 E2E; three parallel CI jobs"]]
 table(s, M, 2.04, [1.65, 4.3, 5.88], rows, row_h=0.56, header_h=0.36, size=11,
       header_size=9.5, bold_first_col=True)
 text(s, M, 6.52, CONTENT_W, 0.4,
-     [{"t": "Requirements: Node 20.9+ and Docker. No paid services, no hosted database, "
+     [{"t": "Requirements: Node 22.12+ and Docker. No paid services, no hosted database, "
             "no hidden setup — and the same code runs in CI.",
        "size": 10.5, "color": MUTED}])
 footer(s)
@@ -447,8 +418,8 @@ text(s, 6.72, 2.68, 2.28, 1.3,
 
 card(s, 9.75, 2.52, 2.08, 1.6, fill=WHITE, line=BORDER_STRONG)
 text(s, 9.87, 2.7, 1.86, 1.3,
-     [{"t": "Prisma 6", "size": 12.5, "bold": True, "color": INK, "align": PP_ALIGN.CENTER},
-      {"t": "PostgreSQL 16\nDocker, port 5434", "size": 9.5, "color": MUTED,
+     [{"t": "Prisma 7", "size": 12.5, "bold": True, "color": INK, "align": PP_ALIGN.CENTER},
+      {"t": "PostgreSQL 19\nDocker, port 5434", "size": 9.5, "color": MUTED,
        "align": PP_ALIGN.CENTER, "space_before": 3}])
 
 arrow(s, 2.6, 3.15, 3.28, 2.5, color=lane)
@@ -504,7 +475,7 @@ for i, (title, body) in enumerate(highlights):
     text(s, x + 0.26, y + 0.48, 5.42, 0.78,
          [{"t": body, "size": 9.5, "color": MUTED, "line_spacing": 1.15}])
 text(s, M, 6.56, CONTENT_W, 0.3,
-     [{"t": "The README lists 27 decisions with the reasoning and the rejected alternative behind each.",
+     [{"t": "The README lists 28 decisions with the reasoning and the rejected alternative behind each.",
        "size": 10, "color": FAINT}])
 footer(s)
 
@@ -580,41 +551,12 @@ text(s, M + 6.24, 5.74, 5.2, 0.5,
        "bold": True, "color": INK}])
 footer(s)
 
-# ---------------------------------------------------------------- notes pages
-# Short cues for presenter view. The full script lives in docs/SPEAKER-NOTES.md.
-NOTES = [
-    "Set the contract in one line: five minutes of context, then the app and the code. APIHub is a "
-    "browsable, editable catalog for the 21 Datavane APIs in apis.json; it is running on this laptop "
-    "and the repo link is on screen. Do not read the stack chips.",
-
-    "The panel needs three things before the demo: what the brief asked, what is actually in the data "
-    "(21 APIs, 117 endpoints, 6 categories, 2 internal), and that every number on screen is computed by "
-    "PostgreSQL. Then read only the two bullets that change expectations: five-field search and the "
-    "author-ordered endpoint list.",
-
-    "Six rows, one line each. Defend the ones that matter for this app: server-rendered reads, one Zod "
-    "schema, PostgreSQL for real SQL. Say why SQLite is only a documented fallback — the relational "
-    "search and sorting are the reason for a real database.",
-
-    "Point at the two lanes. Reads: Server Components call catalog.ts in the same process, no HTTP hop. "
-    "Writes: client components call /api/**, Zod validates, router.refresh() re-renders. One service, one "
-    "pair of DTOs — that is what keeps two entry points honest.",
-
-    "Do not read all six; pick three that the demo will prove (cards and URL state, summary vs detail "
-    "payloads, seed semantics) and land the accessibility one as a fact, not a claim. Each card names "
-    "the trade-off, which is the point of the slide.",
-
-    "Read the 'Why this one' column — those are the gaps a reviewer would find anyway. Everything here is "
-    "additive: no business-logic rewrite, the service layer and DTOs stay. Offer the one you would start "
-    "with and why (auth).",
-
-    "Hand over here. Say the URL out loud, then run the three-part tour: discovery, CRUD round trip, code "
-    "walk. Keep the code walk to four files. If something breaks, db:restore is three seconds and it "
-    "demonstrates the seed slide.",
-]
-for slide, note in zip(prs.slides, NOTES):
-    slide.notes_slide.notes_text_frame.text = note
+# Notes are deliberately not embedded: keeping the package free of notes parts and
+# notes masters is what makes it import cleanly everywhere. The full briefing lives in
+# docs/SPEAKER-NOTES.md.
 
 OUT.parent.mkdir(parents=True, exist_ok=True)
 prs.save(str(OUT))
+
+
 print(f"wrote {OUT.relative_to(ROOT)} — {len(prs.slides._sldIdLst)} slides")
