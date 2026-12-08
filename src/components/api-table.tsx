@@ -77,7 +77,10 @@ export function ApiTable({ items, from }: { items: ApiSummary[]; from?: string }
                     className={styles.detailsLink}
                     data-testid="api-row-details"
                   >
-                    View Details <span className={styles.chevron} aria-hidden="true">→</span>
+                    View Details{' '}
+                    <span className={styles.chevron} aria-hidden="true">
+                      →
+                    </span>
                   </Link>
                 </td>
               </tr>
