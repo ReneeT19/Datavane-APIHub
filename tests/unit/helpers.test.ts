@@ -21,7 +21,7 @@ describe('slugify', () => {
 
 describe('format helpers', () => {
   it('formats dates in UTC so server and client agree', () => {
-    expect(formatDate('2024-03-12T23:30:00.000Z')).toBe('12 Mar 2024');
+    expect(formatDate('2024-03-12T23:30:00.000Z')).toBe('03/12/2024');
   });
 
   it('degrades gracefully on an invalid date', () => {

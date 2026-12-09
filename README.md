@@ -120,6 +120,7 @@ makes the "Recently updated" sort meaningful — no synthetic "this one changed 
 | Backend: Node REST API | Route handlers under `src/app/api/**`; the browser calls them for every mutation                                                                                                     |
 | Data from `apis.json`  | `prisma/seed.ts` reads and Zod-validates the fixture, then imports it (transactionally)                                                                                              |
 | Tests                  | 114 unit, 29 integration (real Postgres, incl. the seed contract), 37 Playwright E2E (incl. an axe WCAG scan)                                                                        |
+| Assumptions            | **§13**: the stack comparisons (13.1), the 28 assumptions with their costs (13.2), and the MCP adapter left unbuilt (13.3)                                                           |
 | GitHub Actions         | `.github/workflows/ci.yml` — lint/format/typecheck/unit, integration, E2E                                                                                                            |
 
 ---
@@ -428,6 +429,132 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
 
 ## 13. Assumptions and trade-offs
 
+The brief asks for reasonable assumptions where the requirements are unclear, **each listed with its
+trade-off**. This section is that answer, in three parts:
+
+- **13.1** every stack choice, with the alternatives that were rejected and why
+- **13.2** the assumptions the brief left silent, each with the cost it buys (the list a reviewer probes)
+- **13.3** the read-only MCP adapter, documented and deliberately not built
+- **13.4** what was borrowed from a parallel prototype, and how AI tooling was used
+
+### 13.1 Stack decisions: what was compared
+
+Each row names the alternative, what it would have bought, and why it lost **for this application**. The
+reasons are specific to a single-user catalogue of ~21 APIs; a different scale changes several verdicts.
+
+**Frontend framework**
+
+| Option                               | What it buys                                                                                           | Why not here                                                                                                                        |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Next.js 16 App Router (chosen)**   | Server-rendered reads and Node route handlers in one app; RSC means no browser fetch for the catalogue | —                                                                                                                                   |
+| Next.js Pages Router                 | Simpler mental model, more examples                                                                    | No Server Components, so reads would need an API round trip or `getServerSideProps`; the App Router is the current default          |
+| Vite + React SPA                     | Fastest dev loop, smallest runtime                                                                     | Empty first paint, a loading state per view, no HTML for crawlers, and a separate server for the REST API                           |
+| Spring Boot (Thymeleaf or React SPA) | One JVM language, mature enterprise auth/ecosystem                                                     | Two runtimes or a second front end; the brief specifies a React + Node stack, and JSON plumbing is far heavier than a route handler |
+| Remix / React Router 7               | Excellent data loading and progressive enhancement                                                     | Same class of solution as the App Router with a smaller ecosystem here; no reason to deviate from the requested stack               |
+
+**Styling**
+
+| Option                                            | What it buys                                                                           | Why not here                                                                                                                                                          |
+| ------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SCSS Modules + CSS custom properties (chosen)** | Scoped class names, one token block for both themes, no runtime cost, plain CSS output | —                                                                                                                                                                     |
+| Plain global CSS                                  | Zero tooling                                                                           | No scoping; collisions across 16 components, and no `@use` sharing for the two mixins                                                                                 |
+| Tailwind                                          | Fast composition, enforced scale                                                       | Utility strings in 16 components make the endpoint table and the dark-mode block harder to read; the design is a handful of reused surfaces, not bespoke combinations |
+| MUI / Bootstrap / Chakra                          | Accessible components out of the box, fast CRUD screens                                | Ships a look and a JS bundle to override; the brief is a restrained portal, and every override fights the library's theme                                             |
+| CSS-in-JS (styled-components/emotion)             | Colocated styles, dynamic theming                                                      | Runtime style injection on a server-rendered page, extra bundle, and theme state to hydrate — the opposite of "one token block, no state"                             |
+
+**Data access**
+
+| Option                                 | What it buys                                                                                                    | Why not here                                                                                                        |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| **Prisma 7 + driver adapter (chosen)** | Typed queries from one schema file, migrations as files, `_count` and relation filters without hand-written SQL | —                                                                                                                   |
+| Drizzle                                | SQL-shaped API, smaller runtime, easy `EXPLAIN`-friendly queries                                                | More SQL-shaped ergonomics than this CRUD needs, and migrations/generate are less turnkey                           |
+| TypeORM                                | Familiar repository/entity style, wide adoption                                                                 | Decorator-heavy models, weaker type inference on relations, and a history of migration edge cases                   |
+| Knex + `pg` / raw SQL                  | Total control, smallest abstraction                                                                             | Loses the schema-as-contract: duplicate `(apiId, method, path)` and cascade would have to be re-implemented by hand |
+| `apis.json` on disk                    | No database at all                                                                                              | Hand-rolled filtering, locking and atomic writes — more code, more assumptions, no SQL                              |
+
+**Database**
+
+| Option                                | What it buys                                                                                        | Why not here                                                                                                                                                  |
+| ------------------------------------- | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PostgreSQL 19 via Docker (chosen)** | SQL search, relation counting, `GROUP BY` categories, a real CI service container, disposable state | —                                                                                                                                                             |
+| SQLite                                | Zero infrastructure, one file                                                                       | Case-insensitive `LIKE` differs from `ILIKE`, no `enum` type, and concurrent writes are a different model; kept as the documented fallback (one adapter swap) |
+| MongoDB / document store              | Flexible endpoint arrays                                                                            | The data is relational (API → endpoints) and the requirements are search/sort/filter/paginate; no advantage worth a second engine                             |
+| In-memory store                       | Simplest possible demo                                                                              | Wipes on restart, demonstrates nothing about persistence                                                                                                      |
+
+**Validation**
+
+| Option                            | What it buys                                                                                         | Why not here                                                                                      |
+| --------------------------------- | ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Zod 4 (chosen)**                | One schema for the form, the REST layer and the seed; `safeParse` + `z.infer`; excellent error paths | —                                                                                                 |
+| Yup                               | Mature, form-library friendly                                                                        | Weaker TypeScript inference, and no shared story for parsing the seed fixture                     |
+| Joi                               | Rich rule set, battle-tested on Node                                                                 | Runtime-first API with heavier types; awkward to share with a form                                |
+| Valibot                           | Very small bundle via tree-shaking                                                                   | Bundle size is irrelevant on the server, and the ecosystem is thinner                             |
+| class-validator                   | Natural fit with class-based DTOs                                                                    | Requires decorators and classes for data that is already plain objects                            |
+| Types only, no runtime validation | No dependency                                                                                        | Types vanish at runtime; the REST API is public to any consumer, so the boundary must be enforced |
+
+**API surface**
+
+| Option                                        | What it buys                                                            | Why not here                                                                                                                              |
+| --------------------------------------------- | ----------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| **REST route handlers under `/api` (chosen)** | Plain HTTP any client can call; the contract is inspectable with `curl` | —                                                                                                                                         |
+| tRPC                                          | End-to-end types with no schema file                                    | Couples every client to this TypeScript server; no third-party or agent consumer could use it                                             |
+| GraphQL                                       | One flexible endpoint, field selection                                  | A schema layer and resolver plumbing for a catalogue with seven routes                                                                    |
+| Server Actions only                           | Least code for the editor                                               | Hides the REST contract the brief asks for, and couples the form to React serialisation                                                   |
+| OpenAPI-first codegen                         | Spec as the source of truth, generated clients                          | More ceremony than a fixture import needs today; the Zod schemas are the natural source to generate the spec **from** (see §13.3 and §16) |
+
+**Tests**
+
+| Option                             | What it buys                                                                                        | Why not here                                                                                                                                             |
+| ---------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Vitest + Playwright (chosen)**   | No transform config, native ESM/TS, ~0.3 s for 114 unit tests; Playwright for real browsers and axe | —                                                                                                                                                        |
+| Jest                               | The default in most React estates (and the JD names it)                                             | Needs a transform/ESM configuration for the same result; if the team's estate is Jest, following it is the right call — the tests are framework-agnostic |
+| `node:test`                        | Zero dependencies                                                                                   | No watch-mode ergonomics, no DOM environment, no assertion helpers worth the savings                                                                     |
+| Cypress                            | Strong DX for E2E                                                                                   | Slower on CI, weaker multi-tab/network control, and axe integration is less direct than Playwright's                                                     |
+| Unit tests only, mock the database | Fast and hermetic                                                                                   | Would never have caught the seed contract or the FK cascade; the bugs that matter here are in SQL and in the seed                                        |
+
+**CI/CD and delivery**
+
+| Option                                                             | What it buys                                                                               | Why not here                                                                                                             |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
+| **GitHub Actions (chosen)**                                        | Three parallel jobs, service containers, native to the chosen host, free for a public repo | —                                                                                                                        |
+| GitLab CI / Jenkins / Azure DevOps / CircleCI                      | Equivalent capability                                                                      | All of them need a hosted runner and a second account; nothing in this pipeline needs their extra features               |
+| No CI, pre-commit only                                             | Fastest to set up                                                                          | The integration and E2E suites need a database and a browser — that is CI's job, not a hook's                            |
+| **Docker Compose for the database (chosen)**                       | Reproducible engine version, disposable state, healthcheck gates startup, same image in CI | —                                                                                                                        |
+| Local PostgreSQL install                                           | No container overhead                                                                      | Version drift between machines and CI; this machine already had a native PostgreSQL squatting on 5432 (hence port 5434)  |
+| Azure App Service / Container Apps + Azure Database for PostgreSQL | Where this would actually run at SAS                                                       | Correct for production, overkill for a local demo; the app is already container-friendly and has a health endpoint (§16) |
+| Vercel                                                             | Zero-config Next.js hosting                                                                | No Postgres in the same platform; the demo would still need a database                                                   |
+
+**Authentication and authorisation**
+
+| Option                                                                                           | What it buys                                              | Why not here                                                                                                                       |
+| ------------------------------------------------------------------------------------------------ | --------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| **None, with `internal` as a visibility flag (chosen for scope)**                                | Keeps the demo honest and the brief in scope              | Anyone who can reach the app can mutate the catalogue — stated as the first next step, not as a feature                            |
+| Auth.js / NextAuth                                                                               | Sessions and OAuth providers quickly                      | Real value only with a user model, which the brief does not define                                                                 |
+| OAuth 2.0 + OIDC + RBAC (authorization code + PKCE, cookie session, policy in the service layer) | The correct production answer, and what the role asks for | Needs an identity provider and a user/role model; documented in §16 with the exact first rule (`internal` → per-role write policy) |
+
+**Data flow, search, paging, ids** (smaller decisions in the same spirit)
+
+| Decision        | Chosen                                                                    | Alternative and why not                                                                                          |
+| --------------- | ------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| Reads           | Server Components call the service in-process                             | Browser fetch: a round trip, an empty first paint, no HTML without JS (§5.1)                                     |
+| Writes          | Client components → REST → service                                        | Server Actions: hides the REST contract (§5.1)                                                                   |
+| Response shapes | `SUMMARY_SELECT` / `DETAIL_SELECT`                                        | One fat payload: 18.5 KB instead of 4.3 KB for the same 21 APIs (§5.2)                                           |
+| Search          | `ILIKE '%q%'` across four fields + endpoint relation                      | `tsvector`/`pg_trgm`: the right answer at thousands of rows, a migration away; relevance ranking is out of scope |
+| Paging          | Offset (`?page=`, capped 50)                                              | Keyset: stable at depth, but loses `?page=7` as a shareable URL                                                  |
+| Ids             | Slug primary key, retry with a random suffix on collision                 | UUID/cuid: unreadable URLs, and the fixture already ships slugs                                                  |
+| Seed            | `db:seed` imports missing rows, `db:restore` resets, one transaction each | `prisma db push` or SQL fixtures: neither can express "import what is missing without touching edits"            |
+| Client fetch    | 60-line `requestJson` returning a discriminated union                     | TanStack Query/SWR: caching and retries we do not need when the server renders the data                          |
+| Client state    | The URL                                                                   | Zustand/Redux/context: a second source of truth for state that must be shareable anyway                          |
+| Accessibility   | axe in CI + token-contrast unit test + keyboard E2E                       | Manual-only review: regressions arrive silently; paid auditing tools: unnecessary at this size                   |
+| Language        | TypeScript 6 `strict` + `noUncheckedIndexedAccess`                        | JavaScript with JSDoc: no contract at the boundary; TS 7 (native) is not supported by Next 16's peer range yet   |
+| Repo layout     | Single app                                                                | Monorepo/turborepo: one deployable, no shared packages to justify the tooling                                    |
+| i18n            | None                                                                      | `next-intl`: the brief is a single-language internal catalogue (§13.2 item 24)                                   |
+
+### 13.2 Assumptions where the brief was silent
+
+Each item is an assumption the brief did not settle, and the trade-off it buys. These are the ones a
+reviewer probes.
+
 1. **`apis.json` is a seed, not a live data source.** The database is the runtime source of truth.
    Trade-off: editing the JSON does not change the running app until `npm run db:seed` (which imports
    only what is missing, so it is safe to run at any time).
@@ -505,7 +632,7 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
 28. **The detail page's empty endpoints state is defensive.** Validation requires at least one endpoint,
     so it is unreachable through the REST API; it exists for data that predates that rule.
 
-### 13.1 A read-only MCP adapter (future, not implemented)
+### 13.3 A read-only MCP adapter (future, not implemented)
 
 The structured REST responses and the shared service look like they were built for tooling, because
 they were: `ApiSummary` and `ApiDetail` are plain, stable DTOs, and `listApis()` / `getApiById()` are the
@@ -522,7 +649,7 @@ layer returns, so the catalog UI, the REST API and an assistant would never disa
 **not implemented**: there is no MCP server, no OAuth flow and no cloud deployment in this project —
 only the data contracts that would make one small to write.
 
-### Decisions borrowed from the parallel prototype
+### 13.4 Borrowed decisions and AI assistance
 
 This project was built next to a second prototype of the same brief (`sas-APIHub-codex`, Next.js 16 +
 Prisma 7, client-side data fetching). Four things were deliberately borrowed from it: the
@@ -531,7 +658,7 @@ Prisma 7, client-side data fetching). Four things were deliberately borrowed fro
 refinement deliberately diverged again: cards no longer carry endpoint previews or actions, and reads
 stay on the server rather than in the browser — the trade-offs are recorded above.
 
-### About AI assistance
+#### About AI assistance
 
 AI tooling was used to scaffold this project. The code is small and commented sparingly — a one-line
 note per module where the intent is not obvious, plus a handful of inline notes on the parts that bite
@@ -582,7 +709,7 @@ CRUD (`PUT /apis/:id/endpoints`), drag-to-reorder endpoints that rewrites `posit
 the catalog is generated rather than entered, a category lookup table with an admin screen,
 `If-Match`/ETag for concurrent edits, an audit log for mutations, keyset pagination once the catalog
 outgrows `OFFSET`, response caching/`revalidateTag` for the list page if the data stops changing every
-minute, and the read-only MCP adapter described in §13.1.
+minute, and the read-only MCP adapter described in §13.3.
 
 ---
 
@@ -601,6 +728,12 @@ rectangles, triangles, connectors, text boxes and pictures only, with no tables,
 custom bullet or arrowhead markup — because those are the constructs every importer (PowerPoint, Keynote,
 Google Slides, Quick Look) agrees on. `scripts/pptx-to-key.applescript` converts it to a native `.key`
 document; that has to run in Keynote, which is the only thing that can write the format.
+
+The interview material is kept next to the code because it is documentation for an internal audience:
+`docs/PRESENTATION-FLOW-SAS.md` (timed run-of-show for the SAS deck), `docs/SPEAKER-NOTES.md` (cue sheet and
+question bank), `docs/INTERVIEW-PREP.md` (the hot-spot map: which lines get probed and what each decision
+costs) and `docs/INTERVIEW-QUESTIONS-JD.md` (fundamental React/TypeScript/Next.js/Prisma/OAuth/WCAG/MCP
+questions derived from the job description).
 
 `docs/PRESENTATION.md` contains a 15–20 minute walkthrough script, the questions I expect from the panel
 with answers, and three small changes that are easy to make live.

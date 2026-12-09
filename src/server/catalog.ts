@@ -143,32 +143,11 @@ export async function getApiById(id: string): Promise<ApiDetail | null> {
   return row ? toDetail(row) : null;
 }
 
-export async function listCategories(): Promise<CategoryCount[]> {
-  const groups = await prisma.api.groupBy({
-    by: ['category'],
-    _count: { _all: true },
-    orderBy: { category: 'asc' },
-  });
-
-  return groups.map((group) => ({ category: group.category, count: group._count._all }));
-}
-
-export async function getCatalogStats(): Promise<CatalogStats> {
-  const [apiCount, endpointCount, categories] = await Promise.all([
-    prisma.api.count(),
-    prisma.endpoint.count(),
-    prisma.api.groupBy({ by: ['category'] }),
-  ]);
-
-  return { apiCount, endpointCount, categoryCount: categories.length };
-}
-
 const MAX_ID_ATTEMPTS = 3;
 
 export async function createApi(input: CreateApiInput): Promise<ApiDetail> {
   const baseId = slugify(input.name).slice(0, 72);
 
-  // no pre-check: another request can take the id between check and insert
   for (let attempt = 1; attempt <= MAX_ID_ATTEMPTS; attempt += 1) {
     const id = attempt === 1 ? baseId : `${baseId}-${randomUUID().slice(0, 8)}`;
 
@@ -188,26 +167,30 @@ export async function createApi(input: CreateApiInput): Promise<ApiDetail> {
       return toDetail(row);
     } catch (error) {
       const fields = uniqueConstraintFields(error);
+      //db unavailable;rethrow
       if (!fields) throw error;
-
+      // duplicate API name, conflicterror
       if (fields.includes('name')) {
         throw new ConflictError(`An API named “${input.name}” already exists.`);
       }
-
+      // duplicate API id, try again with a new id
       if (fields.includes('id')) continue;
-
+      // other unique constraint violation, throw a generic conflict error
       throw new ConflictError('That value is already in use by another API.');
     }
   }
-
+  // all 3 attemps failed, throw a generic conflict error
   throw new ConflictError('Could not allocate a unique id for this API. Please try again.');
 }
 
 export async function updateApi(id: string, patch: UpdateApiInput): Promise<ApiDetail> {
-  const existing = await prisma.api.findUnique({ where: { id }, select: { id: true } });
-  if (!existing) {
-    throw new NotFoundError(`No API with id “${id}”.`);
-  }
+  // I don't check for existence first, because I want to avoid a race condition where the API is deleted between the check and the update
+  // Prisma's update() already reports a missing required record through an error
+
+  // const existing = await prisma.api.findUnique({ where: { id }, select: { id: true } });
+  // if (!existing) {
+  //   throw new NotFoundError(`No API with id “${id}”.`);
+  // }
 
   const { endpoints, ...fields } = patch;
 
@@ -239,4 +222,26 @@ export async function deleteApi(id: string): Promise<void> {
   if (count === 0) {
     throw new NotFoundError(`No API with id “${id}”.`);
   }
+}
+
+// sidebar
+export async function listCategories(): Promise<CategoryCount[]> {
+  const groups = await prisma.api.groupBy({
+    by: ['category'],
+    _count: { _all: true },
+    orderBy: { category: 'asc' },
+  });
+
+  return groups.map((group) => ({ category: group.category, count: group._count._all }));
+}
+
+// global catalog stats (e.g. homepage stats)
+export async function getCatalogStats(): Promise<CatalogStats> {
+  const [apiCount, endpointCount, categories] = await Promise.all([
+    prisma.api.count(),
+    prisma.endpoint.count(),
+    prisma.api.groupBy({ by: ['category'] }),
+  ]);
+
+  return { apiCount, endpointCount, categoryCount: categories.length };
 }

@@ -14,7 +14,11 @@ const nameSchema = z
   .string()
   .trim()
   .min(2, 'Name must be at least 2 characters.')
-  .max(80, 'Name must be 80 characters or fewer.');
+  .max(80, 'Name must be 80 characters or fewer.')
+  .regex(
+    /^[\p{L}\p{N}]+(?:[ ._-][\p{L}\p{N}]+)*$/u,
+    'Use letters and numbers, separated by spaces, hyphens, underscores, or periods.',
+  );
 
 const categorySchema = z
   .string()
@@ -61,6 +65,7 @@ const endpointListSchema = z
   .min(1, 'An API needs at least one endpoint.')
   .max(50, 'An API can have at most 50 endpoints.')
   .superRefine((endpoints, ctx) => {
+    //report multiple issues in one callback
     for (const index of findDuplicateEndpoints(endpoints)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,

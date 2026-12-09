@@ -66,6 +66,15 @@ describe('createApiSchema', () => {
     expect(parsed.category).toBe('Commerce');
   });
 
+  it('allows typical API name characters and rejects unsupported punctuation', () => {
+    expect(createApiSchema.safeParse({ ...validPayload, name: 'Payments API v2' }).success).toBe(
+      true,
+    );
+    expect(createApiSchema.safeParse({ ...validPayload, name: 'Payments & Billing' }).success).toBe(
+      false,
+    );
+  });
+
   it('requires at least one endpoint', () => {
     const result = createApiSchema.safeParse({ ...validPayload, endpoints: [] });
     expect(result.success).toBe(false);

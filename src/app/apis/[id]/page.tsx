@@ -226,11 +226,6 @@ export default async function ApiDetailPage({ params, searchParams }: ApiDetailP
             one.
           </p>
         )}
-
-        <p className={styles.footnote}>
-          Endpoints are listed in the order the API defines them (stored as an explicit position),
-          not alphabetically.
-        </p>
       </section>
     </article>
   );

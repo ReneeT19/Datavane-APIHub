@@ -166,6 +166,7 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
           <input
             id="api-name"
             className={styles.control}
+            maxLength={80}
             value={values.name}
             onChange={(event) => update('name', event.target.value)}
             placeholder="Payments"
@@ -186,7 +187,7 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
           </label>
           <input
             id="api-category"
-            className={styles.control}
+            className={`${styles.control} ${styles.categoryInput}`}
             list="api-category-options"
             value={values.category}
             onChange={(event) => update('category', event.target.value)}
@@ -289,27 +290,41 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
                     ))}
                   </select>
 
-                  <input
-                    className={`${styles.control} ${styles.pathInput}`}
-                    value={endpoint.path}
-                    onChange={(event) => updateEndpoint(index, { path: event.target.value })}
-                    placeholder="/jobs/{jobId}/results"
-                    aria-label={`Path for endpoint ${index + 1}`}
-                    aria-invalid={Boolean(pathError)}
-                    aria-describedby={pathError ? pathErrorId : undefined}
-                    data-testid={`endpoint-path-${index}`}
-                  />
+                  <div className={styles.pathField}>
+                    <input
+                      className={`${styles.control} ${styles.pathInput}`}
+                      value={endpoint.path}
+                      onChange={(event) => updateEndpoint(index, { path: event.target.value })}
+                      placeholder="/jobs/{jobId}/results"
+                      aria-label={`Path for endpoint ${index + 1}`}
+                      aria-invalid={Boolean(pathError)}
+                      aria-describedby={pathError ? pathErrorId : undefined}
+                      data-testid={`endpoint-path-${index}`}
+                    />
+                    {pathError ? (
+                      <p id={pathErrorId} className={styles.rowError} role="alert">
+                        {pathError}
+                      </p>
+                    ) : null}
+                  </div>
 
-                  <input
-                    className={`${styles.control} ${styles.summaryInput}`}
-                    value={endpoint.summary}
-                    onChange={(event) => updateEndpoint(index, { summary: event.target.value })}
-                    placeholder="List the results of a job"
-                    aria-label={`Summary for endpoint ${index + 1}`}
-                    aria-invalid={Boolean(summaryError)}
-                    aria-describedby={summaryError ? summaryErrorId : undefined}
-                    data-testid={`endpoint-summary-${index}`}
-                  />
+                  <div className={styles.summaryField}>
+                    <input
+                      className={`${styles.control} ${styles.summaryInput}`}
+                      value={endpoint.summary}
+                      onChange={(event) => updateEndpoint(index, { summary: event.target.value })}
+                      placeholder="List the results of a job"
+                      aria-label={`Summary for endpoint ${index + 1}`}
+                      aria-invalid={Boolean(summaryError)}
+                      aria-describedby={summaryError ? summaryErrorId : undefined}
+                      data-testid={`endpoint-summary-${index}`}
+                    />
+                    {summaryError ? (
+                      <p id={summaryErrorId} className={styles.rowError} role="alert">
+                        {summaryError}
+                      </p>
+                    ) : null}
+                  </div>
 
                   <button
                     type="button"
@@ -321,17 +336,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
                     ×
                   </button>
                 </div>
-
-                {pathError ? (
-                  <p id={pathErrorId} className={styles.rowError} role="alert">
-                    {pathError}
-                  </p>
-                ) : null}
-                {summaryError ? (
-                  <p id={summaryErrorId} className={styles.rowError} role="alert">
-                    {summaryError}
-                  </p>
-                ) : null}
               </div>
             );
           })}
@@ -354,13 +358,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
       ) : null}
 
       <div className={styles.actions}>
-        <p className={styles.requestHint} data-testid="request-hint">
-          {mode === 'create' ? 'Creating sends' : 'Saving sends'}{' '}
-          <code>
-            {mode === 'create' ? 'POST /api/apis' : `PATCH /api/apis/${initial?.id ?? ''}`}
-          </code>
-        </p>
-
         <Link
           href={cancelHref ?? (mode === 'create' ? '/' : `/apis/${initial?.id ?? ''}`)}
           className={styles.cancelButton}

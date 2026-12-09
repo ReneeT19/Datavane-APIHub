@@ -19,9 +19,47 @@ test.describe.serial('create → edit → delete an API', () => {
     }).toPass({ timeout: 20_000 });
 
     await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible();
+    const pathInput = page.getByTestId('endpoint-path-0');
+    const pathError = page.getByText('Path is required.');
+    const summaryInput = page.getByTestId('endpoint-summary-0');
+    const summaryError = page.getByText('Summary is required.');
+    const descriptionInput = page.getByTestId('description-input');
+    const descriptionError = page.getByText('Description must be at least 10 characters.');
+    await expect(pathError).toBeVisible();
+    await expect(summaryError).toBeVisible();
+    await expect(descriptionError).toBeVisible();
+
+    const [
+      pathBox,
+      pathErrorBox,
+      summaryBox,
+      summaryErrorBox,
+      descriptionBox,
+      descriptionErrorBox,
+    ] = await Promise.all([
+      pathInput.boundingBox(),
+      pathError.boundingBox(),
+      summaryInput.boundingBox(),
+      summaryError.boundingBox(),
+      descriptionInput.boundingBox(),
+      descriptionError.boundingBox(),
+    ]);
+    expect(pathBox).not.toBeNull();
+    expect(pathErrorBox).not.toBeNull();
+    expect(summaryBox).not.toBeNull();
+    expect(summaryErrorBox).not.toBeNull();
+    expect(descriptionBox).not.toBeNull();
+    expect(descriptionErrorBox).not.toBeNull();
+    expect(pathErrorBox!.x).toBeCloseTo(pathBox!.x);
+    expect(pathErrorBox!.y).toBeGreaterThan(pathBox!.y + pathBox!.height);
+    expect(summaryErrorBox!.x).toBeCloseTo(summaryBox!.x);
+    expect(summaryErrorBox!.y).toBeGreaterThan(summaryBox!.y + summaryBox!.height);
+    expect(descriptionErrorBox!.x).toBeCloseTo(descriptionBox!.x);
+    expect(descriptionErrorBox!.y).toBeGreaterThan(descriptionBox!.y + descriptionBox!.height);
+
     await expect(page).toHaveURL(/\/apis\/new$/);
 
-    await expect(page.getByTestId('request-hint')).toHaveText('Creating sends POST /api/apis');
+    await expect(page.getByTestId('request-hint')).toHaveCount(0);
 
     await page.getByTestId('name-input').fill('X');
     await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible();
@@ -78,9 +116,7 @@ test.describe.serial('create → edit → delete an API', () => {
 
     await expect(page).toHaveURL(new RegExp(`${apiId}/edit`));
 
-    await expect(page.getByTestId('request-hint')).toHaveText(
-      `Saving sends PATCH /api/apis/${apiId}`,
-    );
+    await expect(page.getByTestId('request-hint')).toHaveCount(0);
 
     await page.getByTestId('name-input').fill(editedName);
     await page.getByLabel('Remove endpoint 2').click();
@@ -102,7 +138,8 @@ test.describe.serial('create → edit → delete an API', () => {
     await page.getByTestId('delete-api').click();
     await expect(page.getByRole('dialog')).toBeVisible();
     await expect(page.getByRole('dialog')).toContainText(editedName);
-    await expect(page.getByTestId('delete-request')).toHaveText(`DELETE /api/apis/${apiId}`);
+    await expect(page.getByRole('dialog')).not.toContainText('db:restore');
+    await expect(page.getByRole('dialog')).not.toContainText('DELETE /api/apis');
     await page.getByTestId('confirm-delete').click();
 
     await expect(page).toHaveURL(/q=Playwright/);

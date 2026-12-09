@@ -1,8 +1,8 @@
 // dates render in utc so server and client output match
 
-const DATE_FORMATTER = new Intl.DateTimeFormat('en-GB', {
+const DATE_FORMATTER = new Intl.DateTimeFormat('en-US', {
   day: '2-digit',
-  month: 'short',
+  month: '2-digit',
   year: 'numeric',
   timeZone: 'UTC', // fixed so server and client renders never disagree
 });

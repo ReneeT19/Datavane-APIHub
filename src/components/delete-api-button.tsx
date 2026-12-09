@@ -70,12 +70,7 @@ export function DeleteApiButton({
           Delete “{apiName}”?
         </h2>
         <p className={styles.dialogBody}>
-          This removes the API and its endpoints from the catalog. The original data can be restored
-          with <code>npm run db:restore</code>.
-        </p>
-
-        <p className={styles.dialogRequest} data-testid="delete-request">
-          <code>DELETE /api/apis/{apiId}</code>
+          This removes the API and its endpoints from the catalog.
         </p>
 
         {error ? (
