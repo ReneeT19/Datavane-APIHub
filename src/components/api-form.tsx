@@ -32,7 +32,6 @@ interface FormValues {
 
 interface ApiFormProps {
   mode: 'create' | 'edit';
-  categories: string[];
   initial?: ApiDetail;
   successHref?: string;
   cancelHref?: string;
@@ -64,7 +63,7 @@ function errorsFor(values: FormValues): FieldError[] {
   return parsed.success ? NO_ERRORS : toFieldErrors(parsed.error);
 }
 
-export function ApiForm({ mode, categories, initial, successHref, cancelHref }: ApiFormProps) {
+export function ApiForm({ mode, initial, successHref, cancelHref }: ApiFormProps) {
   const router = useRouter();
 
   const [values, setValues] = useState<FormValues>(() => ({
@@ -187,8 +186,7 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
           </label>
           <input
             id="api-category"
-            className={`${styles.control} ${styles.categoryInput}`}
-            list="api-category-options"
+            className={styles.control}
             value={values.category}
             onChange={(event) => update('category', event.target.value)}
             placeholder="Compute"
@@ -196,11 +194,6 @@ export function ApiForm({ mode, categories, initial, successHref, cancelHref }: 
             aria-describedby={errorFor('category') ? 'api-category-error' : undefined}
             data-testid="category-input"
           />
-          <datalist id="api-category-options">
-            {categories.map((category) => (
-              <option key={category} value={category} />
-            ))}
-          </datalist>
           {errorFor('category') ? (
             <p id="api-category-error" className={styles.errorText} role="alert">
               {errorFor('category')}

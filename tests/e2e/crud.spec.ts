@@ -18,6 +18,7 @@ test.describe.serial('create → edit → delete an API', () => {
       await expect(page.getByTestId('form-error')).toBeVisible({ timeout: 1_500 });
     }).toPass({ timeout: 20_000 });
 
+    await expect(page.getByTestId('category-input')).not.toHaveAttribute('list');
     await expect(page.getByText('Name must be at least 2 characters.')).toBeVisible();
     const pathInput = page.getByTestId('endpoint-path-0');
     const pathError = page.getByText('Path is required.');
@@ -84,6 +85,14 @@ test.describe.serial('create → edit → delete an API', () => {
     await page.getByTestId('endpoint-method-1').selectOption('POST');
     await page.getByTestId('endpoint-path-1').fill('/things');
     await page.getByTestId('endpoint-summary-1').fill('Create a thing');
+    const summaryBox = await page.getByTestId('endpoint-summary-1').boundingBox();
+    const removeButton = page.getByLabel('Remove endpoint 2');
+    const removeBox = await removeButton.boundingBox();
+    expect(summaryBox).not.toBeNull();
+    expect(removeBox).not.toBeNull();
+    expect(removeBox!.width).toBeGreaterThanOrEqual(40);
+    expect(removeBox!.x).toBeGreaterThanOrEqual(summaryBox!.x + summaryBox!.width - 1);
+    expect(removeBox!.y).toBeCloseTo(summaryBox!.y);
 
     await page.getByTestId('submit-api').click();
 
@@ -153,6 +162,21 @@ test.describe.serial('create → edit → delete an API', () => {
 
     apiId = null;
   });
+});
+
+test('keeps the endpoint delete button beside the summary input on narrow screens', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/apis/new');
+
+  const summaryBox = await page.getByTestId('endpoint-summary-0').boundingBox();
+  const removeBox = await page.getByLabel('Remove endpoint 1').boundingBox();
+  expect(summaryBox).not.toBeNull();
+  expect(removeBox).not.toBeNull();
+  expect(removeBox!.width).toBeGreaterThanOrEqual(40);
+  expect(removeBox!.x).toBeGreaterThanOrEqual(summaryBox!.x + summaryBox!.width - 1);
+  expect(removeBox!.y).toBeCloseTo(summaryBox!.y);
 });
 
 test.describe('post-mutation notice', () => {

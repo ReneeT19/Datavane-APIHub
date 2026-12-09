@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { ApiForm } from '@/components/api-form';
 import { FormPage } from '@/components/form-page';
 import { apiDetailHref, safeInternalPath } from '@/lib/links';
-import { getApiById, listCategories } from '@/server/catalog';
+import { getApiById } from '@/server/catalog';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ export default async function EditApiPage({ params, searchParams }: EditApiPageP
   const from = safeInternalPath((await searchParams).from);
   const returnTo = from === '/' ? undefined : from;
 
-  const [api, categories] = await Promise.all([getApiById(id), listCategories()]);
+  const api = await getApiById(id);
 
   if (!api) notFound();
 
@@ -36,13 +36,7 @@ export default async function EditApiPage({ params, searchParams }: EditApiPageP
       title={`Edit ${api.name}`}
       description="Saving replaces the endpoint list with exactly what is shown below."
     >
-      <ApiForm
-        mode="edit"
-        initial={api}
-        categories={categories.map((entry) => entry.category)}
-        successHref={detailHref}
-        cancelHref={detailHref}
-      />
+      <ApiForm mode="edit" initial={api} successHref={detailHref} cancelHref={detailHref} />
     </FormPage>
   );
 }

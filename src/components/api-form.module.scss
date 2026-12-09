@@ -58,10 +58,6 @@
   }
 }
 
-.categoryInput {
-  appearance: none;
-}
-
 .textarea {
   min-height: 5.25rem;
   resize: vertical;
@@ -124,9 +120,9 @@
 }
 
 .endpointInputs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 6.5rem minmax(12rem, 1.2fr) minmax(10rem, 1fr) 2.5rem;
+  align-items: start;
   gap: 0.45rem;
 }
 
@@ -154,14 +150,6 @@
   min-width: 0;
 }
 
-.pathField {
-  flex: 1 1 12rem;
-}
-
-.summaryField {
-  flex: 1 1 10rem;
-}
-
 .pathInput,
 .summaryInput {
   flex: 1 1 auto;
@@ -169,7 +157,9 @@
 
 .removeButton {
   display: grid;
-  flex: 0 0 2.2rem;
+  width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0;
   place-items: center;
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
@@ -188,6 +178,32 @@
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
+  }
+}
+
+@media (max-width: 720px) {
+  .endpointInputs {
+    grid-template-columns: 6.5rem minmax(0, 1fr) 2.5rem;
+  }
+
+  .methodSelect {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .pathField {
+    grid-column: 2 / 4;
+    grid-row: 1;
+  }
+
+  .summaryField {
+    grid-column: 1 / 3;
+    grid-row: 2;
+  }
+
+  .removeButton {
+    grid-column: 3;
+    grid-row: 2;
   }
 }
 
