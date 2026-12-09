@@ -2,7 +2,7 @@
   "name": "datavane-apihub",
   "version": "1.0.0",
   "private": true,
-  "description": "APIHub — a browsable catalog of the 20 Datavane APIs.",
+  "description": "APIHub \u2014 a browsable catalog of the 21 Datavane APIs.",
   "engines": {
     "node": ">=22.12.0"
   },
@@ -28,7 +28,6 @@
     "db:restore": "tsx prisma/seed.ts --restore",
     "db:reset": "prisma migrate reset --force --skip-seed && tsx prisma/seed.ts --restore",
     "db:studio": "prisma studio",
-    "test:db:create": "docker compose exec -T postgres psql -U postgres -c \"CREATE DATABASE apihub_test\" || true",
     "postinstall": "prisma generate"
   },
   "dependencies": {

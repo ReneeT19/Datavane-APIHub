@@ -8,6 +8,5 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['tests/unit/**/*.test.ts'],
-    reporters: process.env.CI ? ['default'] : ['default'],
   },
 });

@@ -1,0 +1,25 @@
+# Keeps the stack current without surprise majors: patch/minor updates land weekly in one
+# PR, majors arrive as individual PRs so they can be tested against the suite.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        patterns: ['*']
+        update-types: ['minor', 'patch']
+    ignore:
+      # Pinned on purpose: eslint-config-next's plugins cap at ESLint 9, and Next 16's
+      # peer range stops below TypeScript 6.1 (both documented in README §13.1).
+      - dependency-name: eslint
+        update-types: ['version-update:semver-major']
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

@@ -1,7 +1,8 @@
 services:
   postgres:
     image: postgres:19-alpine
-    container_name: apihub-postgres
+    # No container_name: compose derives one per project, so a second checkout of this
+    # repo (or another project using the same image) cannot collide on the name.
     restart: unless-stopped
     environment:
       POSTGRES_USER: postgres

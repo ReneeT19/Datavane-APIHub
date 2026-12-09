@@ -12,10 +12,12 @@ custom properties**, **PostgreSQL 19 + Prisma 7**, **Zod 4**, **Vitest 5 + Playw
 ## 1. Quick start
 
 ```bash
-npm install
+npm install              # also runs `prisma generate` (no .env or database needed)
 npm run setup            # .env + docker compose Postgres + migrate + import apis.json + test database
 npm run dev -- -p 3001   # http://localhost:3001
 ```
+
+Node 22.12+ is pinned in `.nvmrc` and `engines`.
 
 The port is a flag, not configuration — this machine uses **3001** because another app owns Next's
 default 3000; use `npm run dev` alone wherever 3000 is free.
@@ -117,7 +119,7 @@ makes the "Recently updated" sort meaningful — no synthetic "this one changed 
 | Frontend: React + TS   | App Router pages, `strict` TypeScript, `noUncheckedIndexedAccess`                                                                                                                    |
 | Backend: Node REST API | Route handlers under `src/app/api/**`; the browser calls them for every mutation                                                                                                     |
 | Data from `apis.json`  | `prisma/seed.ts` reads and Zod-validates the fixture, then imports it (transactionally)                                                                                              |
-| Tests                  | 115 unit, 29 integration (real Postgres, incl. the seed contract), 37 Playwright E2E (incl. an axe WCAG scan)                                                                        |
+| Tests                  | 115 unit, 29 integration (real Postgres, incl. the seed contract), 38 Playwright E2E (incl. an axe WCAG scan)                                                                        |
 | Assumptions            | **§13**: the stack comparisons (13.1), the 28 assumptions with their costs (13.2), and the MCP adapter left unbuilt (13.3)                                                           |
 | GitHub Actions         | `.github/workflows/ci.yml` — lint/format/typecheck/unit, integration, E2E                                                                                                            |
 
@@ -372,7 +374,7 @@ name, its catalog, and this project's blue design tokens rather than anyone else
 | --------------------------------- | -------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Unit (`tests/unit`)               | `npm test`                 | 115   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Integration (`tests/integration`) | `npm run test:integration` | 29    | The real REST handlers against real PostgreSQL: 201/409/422/404/204 paths, search across four fields, category/visibility/method filters, pagination, relation-count sorting, **summary payloads without endpoint data**, endpoint ordering, id-collision retry, FK cascade — plus the **seed contract** (import preserves edits, `--restore` resets, atomic, no synthetic timestamps).                                                                                                                                                                                                                                                                                                                                                                |
-| E2E (`tests/e2e`)                 | `npm run test:e2e`         | 37    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb and back-button **return-state restoration**, **copy an endpoint path to the clipboard**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, **live inline error clearing while typing**, a **one-shot dismissible delete notice**, the **REST call shown by the editor, the delete dialog and the footer**, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
+| E2E (`tests/e2e`)                 | `npm run test:e2e`         | 38    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb and back-button **return-state restoration**, **copy an endpoint path to the clipboard**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, **live inline error clearing while typing**, a **one-shot dismissible delete notice**, the **REST call shown by the editor, the delete dialog and the footer**, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
 
 Trade-off: the UI is covered by E2E rather than component tests. A component test for a server-rendered
 card would mostly re-assert markup, and the same behaviour is already covered end-to-end in a browser.
@@ -604,9 +606,9 @@ reviewer probes.
     exists only so the server can render the confirmation on the first paint; the client removes it
     immediately (§5.4). Trade-off: the message is not part of a shared link — which is the point, since
     it describes an action the sharer took, not something the recipient can act on.
-18. **Categories are free text with suggestions** (a `<datalist>` seeded from existing values) rather
-    than a lookup table. Trade-off: "Compute" and "compute" would be two categories; the filter is
-    case-insensitive to soften that.
+18. **Categories are free text** rather than a lookup table or an autocomplete list. Trade-off:
+    "Compute" and "compute" become two categories; the filter is case-insensitive to soften that, and a
+    category lookup with an admin screen is listed in §16.
 19. **Pagination defaults to 10 rows, capped at 50.** `pageSize` is part of the URL contract so a
     reviewer can ask for `?pageSize=50` live.
 20. **No endpoint pagination on the detail page.** The largest API has 10 endpoints; a second paginator
@@ -684,6 +686,8 @@ rather than in the source: `src/server/catalog.ts`, `src/lib/schemas/api.ts`, `s
 | `npm run db:migrate` / `db:deploy`            | Prisma migrate (dev) / deploy                                      |
 | `npm run db:generate`                         | Regenerate the Prisma client into `src/generated/prisma`           |
 | `npm run db:studio`                           | Prisma Studio                                                      |
+| `npm run format` / `test:watch`               | Prettier write / Vitest in watch mode                              |
+| `postinstall`                                 | `prisma generate` — runs on `npm install`, no database required    |
 
 ---
 
