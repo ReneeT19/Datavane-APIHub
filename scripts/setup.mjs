@@ -84,7 +84,7 @@ console.log(
     '',
     '\u001b[1m\u001b[32m✔ Ready.\u001b[0m Start the app with:',
     '',
-    '    npm run dev        # http://localhost:3000',
+    '    npm run dev        # http://localhost:3000  (add -- -p 3001 if 3000 is taken)',
     '',
     'Useful commands:',
     '    npm run db:seed         # import missing fixture APIs (never overwrites)',
