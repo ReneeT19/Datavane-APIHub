@@ -4,8 +4,10 @@ A 15–20 minute walkthrough, the questions I expect, and three changes that are
 
 > **Slides:** `docs/APIHub-Presentation.pptx` (7 slides, editable) with `docs/SPEAKER-NOTES.md` as the
 > briefing — slide cues, live demo path, code walk, question bank and risks. The deck is a six-minute
-> briefing; the demo and the code carry the session. This file is the original free-form script and still
-> the reference for the three live changes (§"Three changes").
+> briefing; the demo and the code carry the session. The same deck is rendered to
+> `docs/APIHub-Presentation.pdf` and `docs/APIHub-Presentation.html` as a viewer-independent fallback.
+> This file is the original free-form script and still the reference for the three live changes
+> (§"Three changes").
 
 ---
 
@@ -104,8 +106,8 @@ comes from the fixture via `position`.
   `position`.
 - Database recommendation (README §2): PostgreSQL via Compose for realism; SQLite is a 3-line fallback
   if Docker is unavailable. Honest cost: Docker must run; the host port is 5434 on this machine.
-- Tests: `npm test` (111 unit, no DB), `npm run test:integration` (29 against real Postgres, including
-  the seed contract), `npm run test:e2e` (34 Playwright, including an axe WCAG scan of three pages in
+- Tests: `npm test` (114 unit, no DB), `npm run test:integration` (29 against real Postgres, including
+  the seed contract), `npm run test:e2e` (37 Playwright, including an axe WCAG scan of three pages in
   both themes). Then CI: three jobs, Postgres service containers, report upload on failure.
 
 ### 16:30 – 18:00 — Assumptions and what comes next
