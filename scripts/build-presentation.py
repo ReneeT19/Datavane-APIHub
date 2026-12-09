@@ -42,7 +42,7 @@ SLIDE_H = Inches(7.5)
 M = 0.75                      # left/right margin
 CONTENT_W = 13.333 - 2 * M    # 11.833
 
-APP_URL = "http://localhost:3000"
+APP_URL = "http://localhost:3001"
 REPO_URL = "github.com/ReneeT19/Datavane-APIHub"
 
 prs = Presentation()
@@ -312,7 +312,7 @@ header(s, "What it is", "A catalog for the 21 Datavane APIs",
 metrics = [("21", "APIs", "Every record in apis.json"),
            ("117", "endpoints", "59 GET · 36 POST · 13 DELETE · 5 PATCH · 4 PUT"),
            ("6", "categories", "Analytics, Data, Identity, Compute, Platform, Messaging"),
-           ("180", "tests", "114 unit · 29 integration · 37 browser, green in CI")]
+           ("181", "tests", "115 unit · 29 integration · 37 browser, green in CI")]
 mw, gap = 2.75, 0.28
 for i, (value, label, note) in enumerate(metrics):
     metric(s, M + i * (mw + gap), 2.06, mw, 1.56, value, label, note)
@@ -372,7 +372,7 @@ rows = [["Layer", "Choice", "Why it earns its place"],
         ["Data", "PostgreSQL 19 (Docker) · Prisma 7",
          "SQL search, relation sorting and _count; migrations as files"],
         ["Tests & CI", "Vitest 5 · Playwright · axe-core · GitHub Actions",
-         "114 unit · 29 integration · 37 E2E; three parallel CI jobs"]]
+         "115 unit · 29 integration · 37 E2E; three parallel CI jobs"]]
 table(s, M, 2.04, [1.65, 4.3, 5.88], rows, row_h=0.56, header_h=0.36, size=11,
       header_size=9.5, bold_first_col=True)
 text(s, M, 6.52, CONTENT_W, 0.4,

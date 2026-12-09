@@ -1,8 +1,8 @@
 // which unique constraint failed, read from a P2002
 import { Prisma } from '../generated/prisma/client';
 
-// Prisma 7 changed the way it reports unique constraint violations (meta.target=['name'] is the old way while new Rust-free client and the Postgres adapter it arrives with the constaint name instead), so I need to handle both the old and new formats. 
-// The new format is more structured and reliable, but the old format is still used in some cases.
+// Prisma 6 reported the offending fields (meta.target = ['name']); Prisma 7's Rust-free client
+// goes through a driver adapter and reports the constraint name instead, so both are handled.
 const CONSTRAINT_FIELDS: Record<string, string[]> = {
   Api_pkey: ['id'],
   Api_name_key: ['name'],

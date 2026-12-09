@@ -18,19 +18,22 @@ list view) and `docs/catalog-dark.png` (the `prefers-color-scheme` theme).
 
 ```bash
 npm install
-npm run setup      # .env + docker compose Postgres + migrate + import apis.json + test database
-npm run dev        # http://localhost:3000
+npm run setup            # .env + docker compose Postgres + migrate + import apis.json + test database
+npm run dev -- -p 3001   # http://localhost:3001
 ```
 
-`npm run setup` is idempotent and prints every command it runs, so it is easy to narrate live.
-If you prefer to do it by hand:
+The port is a flag, not configuration — this machine uses **3001** because another app owns Next's
+default 3000; use `npm run dev` alone wherever 3000 is free.
+
+`npm run setup` is idempotent and prints every command it runs, so it is easy to narrate live. To do the
+same by hand:
 
 ```bash
 cp .env.example .env
 docker compose up -d --wait postgres
 npx prisma migrate deploy
 npm run db:seed
-npm run dev
+npm run dev -- -p 3001
 ```
 
 Requirements: Node 22.12+ (Vitest 5 and Prisma 7 need it), Docker (or any reachable PostgreSQL 16+).
@@ -45,14 +48,14 @@ and for this app it is the option with the best ratio of realism to risk:
 | Option                             | Demo risk                                                                                              | What it demonstrates                                                                                                                                                          | Verdict                                                                                                                           |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
 | **PostgreSQL 19 (Docker Compose)** | Low — one `docker compose up -d --wait`; the container is disposable and the healthcheck gates the app | Migrations, enum + FK cascade, `ILIKE` search, filtering on a relation (`endpoints.some`), `ORDER BY` on a relation count, `GROUP BY` categories, a real CI service container | **Chosen.** Nothing here is hand-waved; a panel can run the same SQL.                                                             |
-| SQLite (`file:./dev.db`)           | Lowest — no Docker, no ports, DB file is a single artefact                                             | Same Prisma API; portable                                                                                                                                                     | Good fallback if Docker is unavailable on the presentation machine. Switch is a 3-line change (§2.1).                             |
+| SQLite (`file:./dev.db`)           | Lowest — no Docker, no ports, DB file is a single artefact                                             | Same Prisma API; portable                                                                                                                                                     | Good fallback if Docker is unavailable on the presentation machine: one adapter swap plus the provider (§2.1).                    |
 | In-memory / `apis.json` on disk    | Lowest, but wipes on restart                                                                           | Nothing about persistence or SQL                                                                                                                                              | Useful only for a throwaway prototype; would weaken a full-stack interview.                                                       |
 | MongoDB / document store           | Medium — second engine to justify                                                                      | Flexible endpoint arrays                                                                                                                                                      | No advantage: the data is relational (API → endpoints) and the requirements are search/sort/filter/paginate, which SQL does well. |
 
 Why not "just read the JSON file"? Because the brief asks for create/edit/delete plus server-side
 search and sorting. A file-backed store forces hand-rolled filtering, locking and atomic writes —
 more code, more assumptions, and nothing a reviewer wants to defend. Postgres gives the same
-behaviour in ~150 lines of service code, and Prisma keeps the schema explicit.
+behaviour in ~250 lines of service code, and Prisma keeps the schema explicit.
 
 **Cost of this choice:** Docker must be running for the demo, and the host port is `5434` (not 5432)
 because macOS already had a native PostgreSQL bound to 5432. Both are documented, and both are
@@ -119,7 +122,7 @@ makes the "Recently updated" sort meaningful — no synthetic "this one changed 
 | Frontend: React + TS   | App Router pages, `strict` TypeScript, `noUncheckedIndexedAccess`                                                                                                                    |
 | Backend: Node REST API | Route handlers under `src/app/api/**`; the browser calls them for every mutation                                                                                                     |
 | Data from `apis.json`  | `prisma/seed.ts` reads and Zod-validates the fixture, then imports it (transactionally)                                                                                              |
-| Tests                  | 114 unit, 29 integration (real Postgres, incl. the seed contract), 37 Playwright E2E (incl. an axe WCAG scan)                                                                        |
+| Tests                  | 115 unit, 29 integration (real Postgres, incl. the seed contract), 37 Playwright E2E (incl. an axe WCAG scan)                                                                        |
 | Assumptions            | **§13**: the stack comparisons (13.1), the 28 assumptions with their costs (13.2), and the MCP adapter left unbuilt (13.3)                                                           |
 | GitHub Actions         | `.github/workflows/ci.yml` — lint/format/typecheck/unit, integration, E2E                                                                                                            |
 
@@ -271,23 +274,23 @@ Status codes: `200` ok, `201` created, `204` deleted, `400` malformed JSON, `404
 
 ```bash
 # Summary response: no endpoint payloads
-curl 'http://localhost:3000/api/apis?q=scheduler'
+curl 'http://localhost:3001/api/apis?q=scheduler'
 # {"data":{"items":[{"id":"scheduler","name":"Scheduler","category":"Compute","description":"…",
 #   "internal":false,"endpointCount":8,"updatedAt":"…"}],"meta":{…}}}
 
 # Detail response: the full, ordered endpoint list
-curl 'http://localhost:3000/api/apis/scheduler'
+curl 'http://localhost:3001/api/apis/scheduler'
 # {"data":{"id":"scheduler","…","endpointCount":8,"endpoints":[{"id":"…","method":"GET",
 #   "path":"/schedules","summary":"List schedules"}, …]}}
 
-curl -X POST http://localhost:3000/api/apis -H 'content-type: application/json' -d '{
+curl -X POST http://localhost:3001/api/apis -H 'content-type: application/json' -d '{
   "name": "Payments", "category": "Commerce",
   "description": "Create, capture and refund payments.",
   "endpoints": [{ "method": "POST", "path": "/payments", "summary": "Create a payment" }]
 }'
-curl -X PATCH http://localhost:3000/api/apis/payments -H 'content-type: application/json' \
+curl -X PATCH http://localhost:3001/api/apis/payments -H 'content-type: application/json' \
   -d '{ "internal": true }'
-curl -i -X DELETE http://localhost:3000/api/apis/payments
+curl -i -X DELETE http://localhost:3001/api/apis/payments
 ```
 
 ---
@@ -372,7 +375,7 @@ name, its catalog, and this project's blue design tokens rather than anyone else
 
 | Layer                             | Command                    | Count | What it protects                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | --------------------------------- | -------------------------- | ----- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Unit (`tests/unit`)               | `npm test`                 | 114   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| Unit (`tests/unit`)               | `npm test`                 | 115   | URL contract (incl. `method`/`view` and the `from` return target), link safety, Zod rules, sort→`orderBy` mapping, unique-constraint parsing, HTTP envelope, `requestJson`, slug/format helpers, and **WCAG AA token contrast in both themes**. No database, ~1 s.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Integration (`tests/integration`) | `npm run test:integration` | 29    | The real REST handlers against real PostgreSQL: 201/409/422/404/204 paths, search across four fields, category/visibility/method filters, pagination, relation-count sorting, **summary payloads without endpoint data**, endpoint ordering, id-collision retry, FK cascade — plus the **seed contract** (import preserves edits, `--restore` resets, atomic, no synthetic timestamps).                                                                                                                                                                                                                                                                                                                                                                |
 | E2E (`tests/e2e`)                 | `npm run test:e2e`         | 37    | Catalog cards and totals, card-only discovery content, **full-card click** and **keyboard activation**, accessible names, search (name/path/summary), method filter, sidebar, sort, visibility, pagination, cards↔list toggle, detail completeness and endpoint order, breadcrumb and back-button **return-state restoration**, **copy an endpoint path to the clipboard**, 404 status, mobile endpoint layout, a create → card → edit → delete round trip with persistence checks, **live inline error clearing while typing**, a **one-shot dismissible delete notice**, the **REST call shown by the editor, the delete dialog and the footer**, and an **axe WCAG 2.2 A/AA scan** of the catalog, detail page and editor in light and dark themes. |
 
@@ -457,7 +460,7 @@ reasons are specific to a single-user catalogue of ~21 APIs; a different scale c
 | Option                                            | What it buys                                                                           | Why not here                                                                                                                                                          |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SCSS Modules + CSS custom properties (chosen)** | Scoped class names, one token block for both themes, no runtime cost, plain CSS output | —                                                                                                                                                                     |
-| Plain global CSS                                  | Zero tooling                                                                           | No scoping; collisions across 16 components, and no `@use` sharing for the two mixins                                                                                 |
+| Plain global CSS                                  | Zero tooling                                                                           | No scoping; collisions across 16 components, and no `@use` sharing for the shared mixins                                                                              |
 | Tailwind                                          | Fast composition, enforced scale                                                       | Utility strings in 16 components make the endpoint table and the dark-mode block harder to read; the design is a handful of reused surfaces, not bespoke combinations |
 | MUI / Bootstrap / Chakra                          | Accessible components out of the box, fast CRUD screens                                | Ships a look and a JS bundle to override; the brief is a restrained portal, and every override fights the library's theme                                             |
 | CSS-in-JS (styled-components/emotion)             | Colocated styles, dynamic theming                                                      | Runtime style injection on a server-rendered page, extra bundle, and theme state to hydrate — the opposite of "one token block, no state"                             |
@@ -506,7 +509,7 @@ reasons are specific to a single-user catalogue of ~21 APIs; a different scale c
 
 | Option                             | What it buys                                                                                        | Why not here                                                                                                                                             |
 | ---------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Vitest + Playwright (chosen)**   | No transform config, native ESM/TS, ~0.3 s for 114 unit tests; Playwright for real browsers and axe | —                                                                                                                                                        |
+| **Vitest + Playwright (chosen)**   | No transform config, native ESM/TS, ~0.3 s for 115 unit tests; Playwright for real browsers and axe | —                                                                                                                                                        |
 | Jest                               | The default in most React estates (and the JD names it)                                             | Needs a transform/ESM configuration for the same result; if the team's estate is Jest, following it is the right call — the tests are framework-agnostic |
 | `node:test`                        | Zero dependencies                                                                                   | No watch-mode ergonomics, no DOM environment, no assertion helpers worth the savings                                                                     |
 | Cypress                            | Strong DX for E2E                                                                                   | Slower on CI, weaker multi-tab/network control, and axe integration is less direct than Playwright's                                                     |
@@ -691,14 +694,15 @@ rather than in the source: `src/server/catalog.ts`, `src/lib/schemas/api.ts`, `s
 
 ## 15. Troubleshooting
 
-| Symptom                                         | Fix                                                                                        |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| `Can't reach database server`                   | `npm run db:up`; check `DATABASE_URL` port matches the compose mapping (`5434`).           |
-| Port 5434 already allocated                     | Change the host port in `docker-compose.yml` and `.env`.                                   |
-| `P1010: denied access`                          | Something else is bound to the port (often a native PostgreSQL on 5432) — align the ports. |
-| E2E cannot start the server                     | `npm run dev` is probably already running on 3100; Playwright reuses it locally.           |
-| Demo data was edited                            | `npm run db:restore` (keeps the schema) or `npm run db:reset` (recreates it).              |
-| A detail page shows an unexpected "back" target | The `?from=` value came from the link that opened it; the catalog root is the fallback.    |
+| Symptom                                         | Fix                                                                                                                                                                    |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `Can't reach database server`                   | `npm run db:up`; check `DATABASE_URL` port matches the compose mapping (`5434`).                                                                                       |
+| Port 5434 already allocated                     | Change the host port in `docker-compose.yml` and `.env`.                                                                                                               |
+| `P1010: denied access`                          | Something else is bound to the port (often a native PostgreSQL on 5432) — align the ports.                                                                             |
+| `Another next dev server is already running`    | Next 16 locks the dev directory: stop the running server (`lsof -ti tcp:3001 \| xargs kill`), or run the CI path: `CI=1 npm run test:e2e` (builds and serves on 3100). |
+| E2E cannot start the server                     | Playwright starts its own server on 3100; `CI=1` switches it to production build + `start`.                                                                            |
+| Demo data was edited                            | `npm run db:restore` (keeps the schema) or `npm run db:reset` (recreates it).                                                                                          |
+| A detail page shows an unexpected "back" target | The `?from=` value came from the link that opened it; the catalog root is the fallback.                                                                                |
 
 ---
 
@@ -715,25 +719,12 @@ minute, and the read-only MCP adapter described in §13.3.
 
 ## 17. Demo notes
 
-`docs/APIHub-Presentation.pptx` is the interview deck (7 slides, every element editable). The session is
-demo-first: the deck is a six-minute briefing — what the app is, the stack, the architecture, six
-implementation highlights, where it goes next — and then the running app and the code carry the rest.
-`docs/SPEAKER-NOTES.md` is the separate briefing: timings, slide cues, the live demo path, the code walk,
-the questions I expect and the risks.
+The deck presented with this project is `docs/APIHub-Presentation-SAS.pptx` — three slides (title,
+architecture, future work) — because the session is demo-first; `docs/PRESENTATION-FLOW-SAS.md` is the timed
+run-of-show (slides → live app → code walk → tests → questions), and the same cues are in the deck's notes
+pane.
 
-The same deck is also rendered to `docs/APIHub-Presentation.pdf` and `docs/APIHub-Presentation.html`
-(`scripts/pptx-to-html.py` + headless Chrome), so it can be presented even if a viewer refuses the
-`.pptx`. The `.pptx` is intentionally built from a conservative feature set — rectangles, rounded
-rectangles, triangles, connectors, text boxes and pictures only, with no tables, no notes masters and no
-custom bullet or arrowhead markup — because those are the constructs every importer (PowerPoint, Keynote,
-Google Slides, Quick Look) agrees on. `scripts/pptx-to-key.applescript` converts it to a native `.key`
-document; that has to run in Keynote, which is the only thing that can write the format.
-
-The interview material is kept next to the code because it is documentation for an internal audience:
-`docs/PRESENTATION-FLOW-SAS.md` (timed run-of-show for the SAS deck), `docs/SPEAKER-NOTES.md` (cue sheet and
-question bank), `docs/INTERVIEW-PREP.md` (the hot-spot map: which lines get probed and what each decision
-costs) and `docs/INTERVIEW-QUESTIONS-JD.md` (fundamental React/TypeScript/Next.js/Prisma/OAuth/WCAG/MCP
-questions derived from the job description).
-
-`docs/PRESENTATION.md` contains a 15–20 minute walkthrough script, the questions I expect from the panel
-with answers, and three small changes that are easy to make live.
+Two more artifacts sit next to it: `docs/APIHub-Presentation.pptx` is a longer 7-slide cut, also rendered to
+`docs/APIHub-Presentation.pdf` and `.html` by `scripts/pptx-to-html.py` + headless Chrome, so the deck can be
+shown even where a `.pptx` will not open; `docs/PRESENTATION.md` is the original walkthrough script,
+including three changes that are easy to make live.
