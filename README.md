@@ -7,11 +7,6 @@ Built with **Next.js 16 (App Router, Turbopack) + React 19 + TypeScript 6**, **S
 custom properties**, **PostgreSQL 19 + Prisma 7**, **Zod 4**, **Vitest 5 + Playwright** and
 **GitHub Actions**.
 
-![APIHub catalog](docs/catalog.png)
-
-Other screenshots: `docs/api-detail.png`, `docs/api-form.png`, `docs/catalog-list.png` (the optional
-list view) and `docs/catalog-dark.png` (the `prefers-color-scheme` theme).
-
 ---
 
 ## 1. Quick start
@@ -716,15 +711,3 @@ outgrows `OFFSET`, response caching/`revalidateTag` for the list page if the dat
 minute, and the read-only MCP adapter described in §13.3.
 
 ---
-
-## 17. Demo notes
-
-The deck presented with this project is `docs/APIHub-Presentation-SAS.pptx` — three slides (title,
-architecture, future work) — because the session is demo-first; `docs/PRESENTATION-FLOW-SAS.md` is the timed
-run-of-show (slides → live app → code walk → tests → questions), and the same cues are in the deck's notes
-pane.
-
-Two more artifacts sit next to it: `docs/APIHub-Presentation.pptx` is a longer 7-slide cut, also rendered to
-`docs/APIHub-Presentation.pdf` and `.html` by `scripts/pptx-to-html.py` + headless Chrome, so the deck can be
-shown even where a `.pptx` will not open; `docs/PRESENTATION.md` is the original walkthrough script,
-including three changes that are easy to make live.

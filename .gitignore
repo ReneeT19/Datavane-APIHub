@@ -25,3 +25,5 @@ next-env.d.ts
 
 # Prisma 7 generates the client into the repo (npm run db:generate)
 /src/generated/
+/cache/
+/AGENTS.md
