@@ -1,6 +1,10 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.E2E_PORT ?? 3100);
+// Local runs default to the app's own port and reuse whatever is already there: Next 16
+// locks a directory to one dev server, so starting a second one cannot work. CI (and
+// `CI=1`, which builds and serves a production build) keeps its own port instead.
+const DEFAULT_PORT = process.env.CI ? 3100 : 3001;
+const PORT = Number(process.env.E2E_PORT ?? DEFAULT_PORT);
 const baseURL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({

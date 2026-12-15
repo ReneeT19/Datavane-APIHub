@@ -420,7 +420,7 @@ Targeted at WCAG 2.2 AA rather than claimed as certified:
    `tsc --noEmit`, unit tests.
 2. **integration** — Postgres 19 service container, creates `apihub_test`, runs the integration suite.
 3. **e2e** — Postgres 19 service container, `migrate deploy` + `db:seed`, installs Chromium, builds and
-   starts Next.js on port 3100, runs Playwright (including the axe scan) and uploads the report on
+   starts Next.js on the E2E port, runs Playwright (including the axe scan) and uploads the report on
    failure.
 
 `npm` lockfile caching comes from `actions/setup-node`, and `concurrency` cancels superseded runs.
@@ -671,37 +671,37 @@ rather than in the source: `src/server/catalog.ts`, `src/lib/schemas/api.ts`, `s
 
 ## 14. Scripts
 
-| Script                                        | What it does                                                       |
-| --------------------------------------------- | ------------------------------------------------------------------ |
-| `npm run setup`                               | env file → Postgres → migrate → import → test database             |
-| `npm run dev` / `build` / `start`             | Next.js dev / production build / serve                             |
-| `npm run lint` / `typecheck` / `format:check` | ESLint flat config (`--max-warnings 0`), `tsc --noEmit`, Prettier  |
-| `npm test`                                    | Unit tests (no database)                                           |
-| `npm run test:integration`                    | REST + Prisma + seed contract against `apihub_test`                |
-| `npm run test:e2e`                            | Playwright against a self-started Next.js on port 3100 (incl. axe) |
-| `npm run db:up` / `db:down`                   | Start / stop the Postgres container                                |
-| `npm run db:seed`                             | Import missing fixture records (never overwrites)                  |
-| `npm run db:restore`                          | Restore the original demonstration state                           |
-| `npm run db:reset`                            | Recreate the schema and restore                                    |
-| `npm run db:migrate` / `db:deploy`            | Prisma migrate (dev) / deploy                                      |
-| `npm run db:generate`                         | Regenerate the Prisma client into `src/generated/prisma`           |
-| `npm run db:studio`                           | Prisma Studio                                                      |
-| `npm run format` / `test:watch`               | Prettier write / Vitest in watch mode                              |
-| `postinstall`                                 | `prisma generate` — runs on `npm install`, no database required    |
+| Script                                        | What it does                                                                                   |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run setup`                               | env file → Postgres → migrate → import → test database                                         |
+| `npm run dev` / `build` / `start`             | Next.js dev / production build / serve                                                         |
+| `npm run lint` / `typecheck` / `format:check` | ESLint flat config (`--max-warnings 0`), `tsc --noEmit`, Prettier                              |
+| `npm test`                                    | Unit tests (no database)                                                                       |
+| `npm run test:integration`                    | REST + Prisma + seed contract against `apihub_test`                                            |
+| `npm run test:e2e`                            | Playwright on port 3001, reusing the running app (incl. axe); `CI=1` builds and serves on 3100 |
+| `npm run db:up` / `db:down`                   | Start / stop the Postgres container                                                            |
+| `npm run db:seed`                             | Import missing fixture records (never overwrites)                                              |
+| `npm run db:restore`                          | Restore the original demonstration state                                                       |
+| `npm run db:reset`                            | Recreate the schema and restore                                                                |
+| `npm run db:migrate` / `db:deploy`            | Prisma migrate (dev) / deploy                                                                  |
+| `npm run db:generate`                         | Regenerate the Prisma client into `src/generated/prisma`                                       |
+| `npm run db:studio`                           | Prisma Studio                                                                                  |
+| `npm run format` / `test:watch`               | Prettier write / Vitest in watch mode                                                          |
+| `postinstall`                                 | `prisma generate` — runs on `npm install`, no database required                                |
 
 ---
 
 ## 15. Troubleshooting
 
-| Symptom                                         | Fix                                                                                                                                                                    |
-| ----------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `Can't reach database server`                   | `npm run db:up`; check `DATABASE_URL` port matches the compose mapping (`5434`).                                                                                       |
-| Port 5434 already allocated                     | Change the host port in `docker-compose.yml` and `.env`.                                                                                                               |
-| `P1010: denied access`                          | Something else is bound to the port (often a native PostgreSQL on 5432) — align the ports.                                                                             |
-| `Another next dev server is already running`    | Next 16 locks the dev directory: stop the running server (`lsof -ti tcp:3001 \| xargs kill`), or run the CI path: `CI=1 npm run test:e2e` (builds and serves on 3100). |
-| E2E cannot start the server                     | Playwright starts its own server on 3100; `CI=1` switches it to production build + `start`.                                                                            |
-| Demo data was edited                            | `npm run db:restore` (keeps the schema) or `npm run db:reset` (recreates it).                                                                                          |
-| A detail page shows an unexpected "back" target | The `?from=` value came from the link that opened it; the catalog root is the fallback.                                                                                |
+| Symptom                                         | Fix                                                                                                                                                                                                                                  |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `Can't reach database server`                   | `npm run db:up`; check `DATABASE_URL` port matches the compose mapping (`5434`).                                                                                                                                                     |
+| Port 5434 already allocated                     | Change the host port in `docker-compose.yml` and `.env`.                                                                                                                                                                             |
+| `P1010: denied access`                          | Something else is bound to the port (often a native PostgreSQL on 5432) — align the ports.                                                                                                                                           |
+| `Another next dev server is already running`    | Next 16 locks the dev directory to one `next dev`. Playwright reuses an app already on 3001; to start its own, stop that one first (`lsof -ti tcp:3001 \| xargs kill`) or run `CI=1 npm run test:e2e` (production build, reuse off). |
+| E2E cannot start the server                     | `E2E_PORT=3100` if 3001 is held by another app; `CI=1` already does that and serves a production build.                                                                                                                              |
+| Demo data was edited                            | `npm run db:restore` (keeps the schema) or `npm run db:reset` (recreates it).                                                                                                                                                        |
+| A detail page shows an unexpected "back" target | The `?from=` value came from the link that opened it; the catalog root is the fallback.                                                                                                                                              |
 
 ---
 
